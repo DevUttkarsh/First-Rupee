@@ -69,13 +69,13 @@
           {% set y = 14 + loop.index0 * 36 %}
           {% set w_sanc = ((d.sanctioned / max_dept.val) * 340) | round(1) %}
           {% set w_exp = ((d.expenditure / max_dept.val) * 340) | round(1) %}
-          <text x="4" y="{{ y + 12 }}" font-size="11.5" fill="#0F172A" font-weight="600">{{ d.code }}</text>
-          <rect x="72" y="{{ y }}" width="{{ w_sanc }}" height="9" rx="3" fill="#CBD5E1"/>
-          <rect x="72" y="{{ y + 12 }}" width="{{ w_exp }}" height="9" rx="3" fill="#2563EB"/>
-          <text x="425" y="{{ y + 15 }}" font-size="11" fill="#64748B">{{ d.util_pct }}% used</text>
+          <text x="4" y="{{ y + 12 }}" font-size="11.5" fill="#F8FAFC" font-weight="600">{{ d.code }}</text>
+          <rect x="72" y="{{ y }}" width="{{ w_sanc }}" height="9" rx="3" fill="#334155"/>
+          <rect x="72" y="{{ y + 12 }}" width="{{ w_exp }}" height="9" rx="3" fill="#3B82F6"/>
+          <text x="425" y="{{ y + 15 }}" font-size="11" fill="#94A3B8">{{ d.util_pct }}% used</text>
         {% endfor %}
-        <rect x="72" y="230" width="10" height="10" rx="2" fill="#CBD5E1"/><text x="87" y="239" font-size="11" fill="#64748B">Sanctioned</text>
-        <rect x="165" y="230" width="10" height="10" rx="2" fill="#2563EB"/><text x="180" y="239" font-size="11" fill="#64748B">Spent</text>
+        <rect x="72" y="230" width="10" height="10" rx="2" fill="#334155"/><text x="87" y="239" font-size="11" fill="#94A3B8">Sanctioned</text>
+        <rect x="165" y="230" width="10" height="10" rx="2" fill="#3B82F6"/><text x="180" y="239" font-size="11" fill="#94A3B8">Spent</text>
       </svg>
     </div>
   </div>

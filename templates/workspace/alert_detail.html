@@ -28,19 +28,19 @@
   <div class="card-body" style="overflow-x:auto;">
     <svg viewBox="0 0 980 105" width="100%" height="100" role="img" aria-label="Financial Evidence Chain">
       {% set nodes = [
-        ('Department', alert.department_code or 'DEPT', '#EFF6FF', '#2563EB'),
-        ('Scheme', alert.scheme_code or 'SCHEME', '#EFF6FF', '#2563EB'),
-        ('Project', alert.project_code or 'PROJECT', '#F0F9FF', '#0284C7'),
-        ('Vendor', (alert.vendor_name or 'Vendor')[:16], '#FFFBEB', '#D97706'),
-        ('Invoice', alert.invoice_number or 'Invoice', '#FFFBEB', '#D97706'),
-        ('Payment', alert.payment_reference or (alert.transaction_id or 'Staged'), '#FEF2F2', '#DC2626'),
-        ('Risk Alert', alert.risk_level ~ ' (' ~ alert.risk_score ~ ')', '#FEF2F2', '#DC2626')
+        ('Department', alert.department_code or 'DEPT', '#172554', '#3B82F6'),
+        ('Scheme', alert.scheme_code or 'SCHEME', '#172554', '#3B82F6'),
+        ('Project', alert.project_code or 'PROJECT', '#0C4A6E', '#38BDF8'),
+        ('Vendor', (alert.vendor_name or 'Vendor')[:16], '#451A03', '#F59E0B'),
+        ('Invoice', alert.invoice_number or 'Invoice', '#451A03', '#F59E0B'),
+        ('Payment', alert.payment_reference or (alert.transaction_id or 'Staged'), '#450A0A', '#EF4444'),
+        ('Risk Alert', alert.risk_level ~ ' (' ~ alert.risk_score ~ ')', '#450A0A', '#EF4444')
       ] %}
       {% for title, sub, bg, stroke in nodes %}
         {% set x = 8 + loop.index0 * 140 %}
         <rect x="{{ x }}" y="16" width="122" height="68" rx="8" fill="{{ bg }}" stroke="{{ stroke }}" stroke-width="1.5"/>
-        <text x="{{ x + 61 }}" y="38" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748B">{{ title }}</text>
-        <text x="{{ x + 61 }}" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">{{ sub }}</text>
+        <text x="{{ x + 61 }}" y="38" text-anchor="middle" font-size="10.5" font-weight="600" fill="#94A3B8">{{ title }}</text>
+        <text x="{{ x + 61 }}" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F8FAFC">{{ sub }}</text>
         {% if not loop.last %}
           <line x1="{{ x + 122 }}" y1="50" x2="{{ x + 138 }}" y2="50" stroke="#94A3B8" stroke-width="1.5"/>
           <polygon points="{{ x + 134 }},46 {{ x + 140 }},50 {{ x + 134 }},54" fill="#94A3B8"/>

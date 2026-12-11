@@ -64,9 +64,9 @@
         ] %}
           {% set y = 16 + loop.index0 * 38 %}
           {% set w = ((cnt / max_rd) * 240) | round(1) %}
-          <text x="4" y="{{ y + 16 }}" font-size="12" fill="#0F172A" font-weight="600">{{ lbl }}</text>
+          <text x="4" y="{{ y + 16 }}" font-size="12" fill="#F8FAFC" font-weight="600">{{ lbl }}</text>
           <rect x="145" y="{{ y + 2 }}" width="{{ w }}" height="18" rx="4" fill="{{ col }}"/>
-          <text x="{{ 155 + w }}" y="{{ y + 16 }}" font-size="12" fill="#0F172A" font-weight="700">{{ cnt }}</text>
+          <text x="{{ 155 + w }}" y="{{ y + 16 }}" font-size="12" fill="#F8FAFC" font-weight="700">{{ cnt }}</text>
         {% endfor %}
       </svg>
     </div>
