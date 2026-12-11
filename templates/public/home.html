@@ -9,11 +9,6 @@
   <div class="page-actions">
     <a href="/projects" class="btn">All Projects</a>
     <a href="/financials" class="btn">Financials</a>
-    {% if current_user %}
-      <a href="/dashboard" class="btn btn-primary">Audit Workspace</a>
-    {% else %}
-      <a href="/login" class="btn btn-primary">Officer / Admin Login</a>
-    {% endif %}
   </div>
 </div>
 
@@ -56,7 +51,6 @@
   <div class="card">
     <div class="card-header">
       <h2 class="card-title">Department Funds: Sanctioned vs Spent</h2>
-      <span class="badge badge-info">Synthetic</span>
     </div>
     <div class="card-body">
       {% set max_dept = namespace(val=1) %}

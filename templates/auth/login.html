@@ -1,56 +1,66 @@
-{% extends "layouts/base_public.html" %}
+{% extends "layouts/base_auth.html" %}
 {% block title %}Sign In — FIRST RUPEE{% endblock %}
 {% block content %}
-<div style="max-width:440px;margin:28px auto;">
-  <div class="card">
-    <div class="card-body" style="padding:26px;">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;">
-        <img src="/static/images/logo.svg" alt="FIRST RUPEE" width="36" height="36">
-        <div>
-          <h1 style="font-size:18px;margin:0;">Audit Workspace Sign In</h1>
-          <div class="text-muted" style="font-size:12.5px;">FIRST RUPEE — Every Rupee Accounted For.</div>
-        </div>
-      </div>
-
-      {% if error %}
-        <div class="alert-banner alert-danger">{{ error }}</div>
-      {% endif %}
-
-      <form method="post" action="/login">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <input type="hidden" name="next" value="{{ next }}">
-        <div class="form-group">
-          <label for="identifier">Username or Email</label>
-          <input id="identifier" type="text" name="identifier" value="{{ identifier }}" class="form-control" required autofocus>
-        </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input id="password" type="password" name="password" class="form-control" required>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:12px 0 16px;font-size:12.5px;">
-          <a href="/forgot-password">Forgot password?</a>
-          <a href="/register">Create Officer Account</a>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Sign In</button>
-      </form>
-
-      {% if demo_mode %}
-      <div style="margin-top:18px;padding-top:14px;border-top:1px solid var(--border);">
-        <div style="font-size:11.5px;font-weight:600;color:var(--ink-secondary);margin-bottom:8px;">LOCAL DEMO ACCOUNTS (DEV/DEMO MODE ONLY)</div>
-        <div style="display:flex;flex-direction:column;gap:6px;">
-          <button type="button" class="btn btn-sm" onclick="fillDemo('admin_fr','Admin@2026')">Fill Admin (admin_fr / Admin@2026)</button>
-          <button type="button" class="btn btn-sm" onclick="fillDemo('auditor_fr','Auditor@2026')">Fill Auditor (auditor_fr / Auditor@2026)</button>
-          <button type="button" class="btn btn-sm" onclick="fillDemo('priya_user','User@2026')">Fill Officer (priya_user / User@2026)</button>
-        </div>
-      </div>
-      <script>
-        function fillDemo(u, p) {
-          document.getElementById('identifier').value = u;
-          document.getElementById('password').value = p;
-        }
-      </script>
-      {% endif %}
+<div class="auth-card">
+  <div class="auth-brand">
+    <img src="/static/images/logo.svg" alt="FIRST RUPEE" width="38" height="38">
+    <div>
+      <h1 class="auth-title">Sign in to FIRST RUPEE</h1>
+      <p class="auth-sub">Public Financial Intelligence Platform</p>
     </div>
   </div>
+
+  {% if error %}
+    <div class="alert-banner alert-danger">{{ error }}</div>
+  {% endif %}
+
+  <form method="post" action="/login">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    <div class="form-group">
+      <label for="identifier">Username or Email</label>
+      <input id="identifier" type="text" name="identifier" value="{{ identifier }}" class="form-control" placeholder="Enter username or email" required autofocus>
+    </div>
+    <div class="form-group">
+      <label for="password">Password</label>
+      <div class="pw-wrap">
+        <input id="password" type="password" name="password" class="form-control" placeholder="Enter password" required>
+        <button type="button" class="pw-toggle" onclick="togglePw()" id="pwToggleBtn">Show</button>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin:10px 0 16px;font-size:12.5px;">
+      <a href="/forgot-password">Forgot password?</a>
+      <a href="/register">Create account</a>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Sign In</button>
+  </form>
+
+  {% if demo_mode %}
+  <div class="auth-demo-box">
+    <div class="auth-demo-label">Quick Demo Access</div>
+    <div class="auth-demo-btns">
+      <button type="button" class="btn btn-sm" onclick="fillDemo('admin_fr','Admin@2026')">Admin</button>
+      <button type="button" class="btn btn-sm" onclick="fillDemo('auditor_fr','Auditor@2026')">Auditor</button>
+      <button type="button" class="btn btn-sm" onclick="fillDemo('priya_user','User@2026')">Officer</button>
+    </div>
+  </div>
+  <script>
+    function fillDemo(u, p) {
+      document.getElementById('identifier').value = u;
+      document.getElementById('password').value = p;
+    }
+  </script>
+  {% endif %}
+  <div style="margin-top:16px;text-align:center;">
+    <a href="/" class="text-muted" style="font-size:12px;">← Back to Public Portal</a>
+  </div>
 </div>
+<script>
+  function togglePw() {
+    const inp = document.getElementById('password');
+    const btn = document.getElementById('pwToggleBtn');
+    if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Hide'; }
+    else { inp.type = 'password'; btn.textContent = 'Show'; }
+  }
+</script>
 {% endblock %}

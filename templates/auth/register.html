@@ -1,43 +1,47 @@
-{% extends "layouts/base_public.html" %}
-{% block title %}Register Officer Account — FIRST RUPEE{% endblock %}
+{% extends "layouts/base_auth.html" %}
+{% block title %}Create Account — FIRST RUPEE{% endblock %}
 {% block content %}
-<div style="max-width:460px;margin:24px auto;">
-  <div class="card">
-    <div class="card-body" style="padding:26px;">
-      <h1 style="font-size:18px;margin:0 0 4px;">Create Financial Officer Account</h1>
-      <p class="text-muted" style="font-size:12.5px;margin:0 0 16px;">Self-registration creates an authenticated Officer/User workspace account.</p>
-
-      {% if error %}<div class="alert-banner alert-danger">{{ error }}</div>{% endif %}
-
-      <form method="post" action="/register">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-        <div class="form-group">
-          <label>Full Name</label>
-          <input type="text" name="full_name" value="{{ full_name }}" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label>Email Address</label>
-          <input type="email" name="email" value="{{ email }}" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label>Username</label>
-          <input type="text" name="username" value="{{ username }}" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label>Password (min 8 characters)</label>
-          <input type="password" name="password" class="form-control" required minlength="8">
-        </div>
-        <div class="form-group">
-          <label>Confirm Password</label>
-          <input type="password" name="confirm_password" class="form-control" required minlength="8">
-        </div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:10px 0 14px;">
-          <input type="checkbox" name="terms_accepted" value="on" required>
-          I acknowledge this prototype uses synthetic data and AI flags require human verification.
-        </label>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Register Account</button>
-      </form>
+<div class="auth-card">
+  <div class="auth-brand">
+    <img src="/static/images/logo.svg" alt="FIRST RUPEE" width="38" height="38">
+    <div>
+      <h1 class="auth-title">Create Officer Account</h1>
+      <p class="auth-sub">FIRST RUPEE Audit Workspace</p>
     </div>
+  </div>
+
+  {% if error %}<div class="alert-banner alert-danger">{{ error }}</div>{% endif %}
+
+  <form method="post" action="/register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="form-group">
+      <label>Full Name</label>
+      <input type="text" name="full_name" value="{{ full_name }}" class="form-control" required>
+    </div>
+    <div class="form-group">
+      <label>Email Address</label>
+      <input type="email" name="email" value="{{ email }}" class="form-control" required>
+    </div>
+    <div class="form-group">
+      <label>Username</label>
+      <input type="text" name="username" value="{{ username }}" class="form-control" required>
+    </div>
+    <div class="form-group">
+      <label>Password (min 8 characters)</label>
+      <input type="password" name="password" class="form-control" required minlength="8">
+    </div>
+    <div class="form-group">
+      <label>Confirm Password</label>
+      <input type="password" name="confirm_password" class="form-control" required minlength="8">
+    </div>
+    <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-secondary);margin:10px 0 14px;">
+      <input type="checkbox" name="terms_accepted" value="on" required>
+      I accept the workspace terms and verification policy.
+    </label>
+    <button type="submit" class="btn btn-primary" style="width:100%;padding:10px;">Create Account</button>
+  </form>
+  <div style="margin-top:14px;text-align:center;">
+    <a href="/login" style="font-size:12.5px;">Already have an account? Sign In</a>
   </div>
 </div>
 {% endblock %}
