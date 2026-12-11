@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Financial Record Management — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header"><h1 class="card-title" style="font-size:1.4rem;">Add Verified Financial Record</h1></div>
+  <form method="post">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Project *</label>
+        <select name="project_id" required>
+          {% for p in projects_list %}<option value="{{ p.id }}">{{ p.project_code }} — {{ p.name }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="form-group"><label>Financial Year *</label><input type="text" name="financial_year" value="2025-26" required></div>
+      <div class="form-group"><label>Reporting Period *</label><input type="text" name="reporting_period" value="Annual (Apr-Mar)" required></div>
+      <div class="form-group"><label>Allocated (₹)</label><input type="number" step="0.01" min="0" name="allocated_amount" required></div>
+      <div class="form-group"><label>Sanctioned (₹)</label><input type="number" step="0.01" min="0" name="sanctioned_amount" required></div>
+      <div class="form-group"><label>Released (₹)</label><input type="number" step="0.01" min="0" name="released_amount" required></div>
+      <div class="form-group"><label>Expenditure (₹)</label><input type="number" step="0.01" min="0" name="expenditure_amount" required></div>
+      <div class="form-group"><label>Source Reference *</label><input type="text" name="source_reference" required placeholder="e.g. PFMS-UC-2025"></div>
+    </div>
+    <button type="submit" class="btn btn-primary">Save Financial Record</button>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">All Financial Records ({{ records|length }})</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>FY / Period</th><th>Project</th><th>Allocated</th><th>Sanctioned</th><th>Released</th><th>Expenditure</th><th>Unspent</th><th>Origin &amp; Status</th></tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td><strong>{{ r.financial_year }}</strong><br><small>{{ r.reporting_period }}</small></td>
+          <td>{{ r.project_code or 'Scheme' }}<br><small>{{ r.project_name or r.scheme_name }}</small></td>
+          <td class="num">{{ r.allocated_amount|inr }}</td>
+          <td class="num">{{ r.sanctioned_amount|inr }}</td>
+          <td class="num">{{ r.released_amount|inr }}</td>
+          <td class="num">{{ r.expenditure_amount|inr }}</td>
+          <td class="num">{% if r.unspent_calculable %}{{ r.unspent_balance|inr }}{% else %}N/A{% endif %}</td>
+          <td><span class="badge badge-neutral">{{ r.record_origin }}</span><br><small>{{ r.verification_status }}</small></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

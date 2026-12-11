@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}About FIRST-RUPEE — Verification &amp; ML Transparency{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h1 class="card-title" style="font-size:1.5rem;">About FIRST-RUPEE</h1>
+  </div>
+  <p>
+    <strong>FIRST-RUPEE</strong> (<em>Every Rupee Accounted For. Every Project Visible.</em>) is a government fund tracking
+    and public accountability platform. It combines structured public financial disclosures with a 6-layer verification
+    pipeline and transparent, custom-built Python Machine Learning algorithms.
+  </p>
+
+  <h3>6-Layer Data Validation &amp; Verification System</h3>
+  <ol>
+    <li><strong>Layer 1 — Source Verification:</strong> Clearly labels whether records originate from Official Government Portals, Official Documents, Manually Imported Datasets, Demo Data, or User-Submitted Documents.</li>
+    <li><strong>Layer 2 — File Integrity (SHA-256):</strong> Every uploaded document is hashed using Python <code>hashlib</code>. A matching hash proves the file has not changed since upload; it does not by itself prove factual truthfulness.</li>
+    <li><strong>Layer 3 — Structural Validation:</strong> Verifies required fields, date ordering, financial year format, and identifier consistency.</li>
+    <li><strong>Layer 4 — Financial Rule Validation:</strong> Flags negative figures, expenditure exceeding released funds, or unspent balance mismatches within compatible reporting periods.</li>
+    <li><strong>Layer 5 — Cross-Source Verification:</strong> Compares submitted records against published official records when a matching Project ID exists.</li>
+    <li><strong>Layer 6 — Admin Verification:</strong> Human Admin review of evidence, validation outputs, and ML alerts before any User-submitted record can be published.</li>
+  </ol>
+
+  <div class="alert alert-info">
+    <strong>Important ML &amp; Anomaly Policy:</strong> An anomaly detected by our custom Z-Score, IQR, or Isolation Forest
+    algorithms is an indication that information needs further examination. <strong>It is not proof of corruption, fraud, or wrongdoing.</strong>
+    Similarly, all Random Forest delay estimates and Linear Regression utilisation trends are statistical estimates, not official government figures.
+  </div>
+</div>
+{% endblock %}

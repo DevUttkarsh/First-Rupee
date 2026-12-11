@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Explore Schemes — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h1 class="card-title" style="font-size:1.4rem;">Government Schemes</h1>
+  </div>
+  <form method="get" class="form-grid" style="margin-bottom:18px;">
+    <div>
+      <label for="search">Search Schemes</label>
+      <input type="text" id="search" name="search" value="{{ search }}" placeholder="Scheme name or code">
+    </div>
+    <div>
+      <label for="department_id">Department</label>
+      <select id="department_id" name="department_id">
+        <option value="">All Departments</option>
+        {% for d in departments %}
+          <option value="{{ d.id }}" {% if selected_dept == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; align-items:flex-end; gap:8px;">
+      <button type="submit" class="btn btn-primary">Filter</button>
+      <a href="{{ url_for('public.schemes') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Code</th>
+          <th>Scheme Name</th>
+          <th>Department</th>
+          <th>Launch Year</th>
+          <th>Projects</th>
+          <th>Total Allocated</th>
+          <th>Total Released</th>
+          <th>Total Expenditure</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in schemes %}
+        <tr>
+          <td class="mono">{{ s.code }}</td>
+          <td>
+            <strong>{{ s.name }}</strong>
+            <div style="font-size:0.82rem; color:var(--muted);">{{ s.objective }}</div>
+          </td>
+          <td>{{ s.department_name }}</td>
+          <td class="num">{{ s.launch_year or '—' }}</td>
+          <td class="num"><a href="{{ url_for('public.projects', scheme_id=s.id) }}">{{ s.project_count }}</a></td>
+          <td class="num">{{ s.total_allocated|inr }}</td>
+          <td class="num">{{ s.total_released|inr }}</td>
+          <td class="num">{{ s.total_expenditure|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

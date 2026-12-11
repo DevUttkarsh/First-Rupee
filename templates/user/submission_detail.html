@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+{% block title %}Submission #{{ submission.id }} — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div style="margin-bottom:14px;">
+  <a href="{{ url_for('user.submissions') }}">&larr; Back to My Submissions</a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div>
+      <span class="mono" style="color:var(--muted);">Submission #{{ submission.id }} &middot; {{ submission.project_code }}</span>
+      <h1 style="margin:4px 0 0; font-size:1.4rem; color:var(--navy);">{{ submission.project_name }}</h1>
+    </div>
+    <span class="badge {% if submission.status == 'Approved' %}badge-success{% elif submission.status == 'Rejected' %}badge-danger{% elif submission.status == 'Correction Requested' %}badge-warning{% else %}badge-info{% endif %}">
+      {{ submission.status }}
+    </span>
+  </div>
+
+  {% if submission.status == 'Correction Requested' %}
+    <div class="alert alert-warning">
+      <strong>Correction Requested:</strong> Please review the Admin feedback below, update the form, and resubmit.
+    </div>
+  {% endif %}
+
+  <div class="grid grid-2">
+    <div>
+      <p><strong>Department:</strong> {{ submission.department_name }}</p>
+      <p><strong>Scheme:</strong> {{ submission.scheme_name }}</p>
+      <p><strong>Location:</strong> {{ submission.state_name }}{% if submission.district_name %} &rarr; {{ submission.district_name }}{% endif %}</p>
+      <p><strong>Timeline:</strong> {{ submission.start_date }} to {{ submission.expected_completion_date }}</p>
+      <p><strong>Description:</strong> {{ submission.description }}</p>
+    </div>
+    <div>
+      <p><strong>Financial Year:</strong> {{ submission.financial_year }} ({{ submission.reporting_period }})</p>
+      <p><strong>Allocated:</strong> <span class="num">{{ submission.allocated_amount|inr }}</span></p>
+      <p><strong>Sanctioned:</strong> <span class="num">{{ submission.sanctioned_amount|inr }}</span></p>
+      <p><strong>Released:</strong> <span class="num">{{ submission.released_amount|inr }}</span></p>
+      <p><strong>Expenditure:</strong> <span class="num">{{ submission.expenditure_amount|inr }}</span></p>
+      <p><strong>Unspent Balance:</strong> <span class="num">{{ submission.unspent_balance|inr }}</span></p>
+      <p><strong>Source Reference:</strong> {{ submission.source_reference }}</p>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Attached Documents &amp; SHA-256 Hashes</h2></div>
+    {% for d in docs %}
+      <div style="padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <strong>{{ d.original_filename }}</strong><br>
+          <small class="mono" style="color:var(--muted);">SHA-256: {{ d.file_hash[:24] }}...</small>
+        </div>
+        <a href="{{ url_for('api.download_document', doc_id=d.id) }}" class="btn btn-sm btn-outline">Download</a>
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No documents uploaded.</p>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Admin Review History</h2></div>
+    {% for r in reviews %}
+      <div style="padding:8px 0; border-bottom:1px solid var(--border);">
+        <strong>{{ r.previous_status }} &rarr; {{ r.new_status }}</strong>
+        <div style="font-size:0.84rem; color:var(--muted);">Reviewed on {{ r.reviewed_at }}</div>
+        {% if r.reason %}<div><strong>Feedback / Reason:</strong> {{ r.reason }}</div>{% endif %}
+      </div>
+    {% else %}
+      <p style="color:var(--muted);">No Admin reviews recorded yet.</p>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Automated Validation Checks</h2></div>
+  <table>
+    <thead><tr><th>Layer</th><th>Check</th><th>Status</th><th>Details</th></tr></thead>
+    <tbody>
+      {% for v in validations %}
+      <tr>
+        <td>{{ v.layer }}</td>
+        <td>{{ v.check_name }}</td>
+        <td><span class="badge {% if v.status == 'Pass' %}badge-success{% elif v.status == 'Fail' %}badge-danger{% elif v.status == 'Warning' %}badge-warning{% else %}badge-neutral{% endif %}">{{ v.status }}</span></td>
+        <td>{{ v.details }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4" style="color:var(--muted);">No validation checks recorded.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Custom ML Anomaly Screening</h2></div>
+  {% for a in ml_alerts %}
+    <div style="padding:10px; border:1px solid var(--border); border-radius:6px; margin-bottom:10px;">
+      <span class="badge {% if a.severity == 'High' %}badge-danger{% else %}badge-warning{% endif %}">{{ a.severity }} Priority</span>
+      <strong>{{ a.anomaly_category }}</strong>
+      <div style="font-size:0.84rem; margin-top:4px;"><strong>Algorithm:</strong> {{ a.algorithm }}</div>
+      <div style="font-size:0.84rem;"><strong>Reason:</strong> {{ a.detection_reason }}</div>
+      <div style="font-size:0.8rem; color:var(--muted);"><strong>Note:</strong> {{ a.limitations }}</div>
+    </div>
+  {% else %}
+    <div class="alert alert-success" style="margin-bottom:0;">No statistical or ML anomalies flagged for this file.</div>
+  {% endfor %}
+</div>
+
+{% if submission.status in ('Draft', 'Correction Requested') %}
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Edit &amp; Resubmit</h2></div>
+  <form method="post" enctype="multipart/form-data">
+    <input type="hidden" name="action" id="resubmitAction" value="submit">
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Project Code *</label>
+        <input type="text" name="project_code" value="{{ submission.project_code }}" required>
+      </div>
+      <div class="form-group">
+        <label>Project Name *</label>
+        <input type="text" name="project_name" value="{{ submission.project_name }}" required>
+      </div>
+      <div class="form-group">
+        <label>Department *</label>
+        <select name="department_id" required>
+          {% for d in departments %}
+            <option value="{{ d.id }}" {% if submission.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Scheme *</label>
+        <select name="scheme_id" required>
+          {% for sc in schemes %}
+            <option value="{{ sc.id }}" {% if submission.scheme_id == sc.id %}selected{% endif %}>{{ sc.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>State / UT *</label>
+        <select name="state_id" required>
+          {% for s in states %}
+            <option value="{{ s.id }}" {% if submission.state_id == s.id %}selected{% endif %}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Project Status *</label>
+        <select name="project_status" required>
+          {% for st in ['Planned', 'In Progress', 'Completed', 'Delayed', 'On Hold'] %}
+            <option value="{{ st }}" {% if submission.project_status == st %}selected{% endif %}>{{ st }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Start Date *</label>
+        <input type="date" name="start_date" value="{{ submission.start_date }}" required>
+      </div>
+      <div class="form-group">
+        <label>Expected Completion Date *</label>
+        <input type="date" name="expected_completion_date" value="{{ submission.expected_completion_date }}" required>
+      </div>
+      <div class="form-group">
+        <label>Financial Year *</label>
+        <input type="text" name="financial_year" value="{{ submission.financial_year }}" required>
+      </div>
+      <div class="form-group">
+        <label>Reporting Period *</label>
+        <input type="text" name="reporting_period" value="{{ submission.reporting_period }}" required>
+      </div>
+      <div class="form-group">
+        <label>Allocated (₹)</label>
+        <input type="number" step="0.01" min="0" name="allocated_amount" value="{{ submission.allocated_amount or '' }}">
+      </div>
+      <div class="form-group">
+        <label>Sanctioned (₹)</label>
+        <input type="number" step="0.01" min="0" name="sanctioned_amount" value="{{ submission.sanctioned_amount or '' }}">
+      </div>
+      <div class="form-group">
+        <label>Released (₹)</label>
+        <input type="number" step="0.01" min="0" name="released_amount" value="{{ submission.released_amount or '' }}">
+      </div>
+      <div class="form-group">
+        <label>Expenditure (₹)</label>
+        <input type="number" step="0.01" min="0" name="expenditure_amount" value="{{ submission.expenditure_amount or '' }}">
+      </div>
+      <div class="form-group">
+        <label>Source Reference *</label>
+        <input type="text" name="source_reference" value="{{ submission.source_reference }}" required>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description *</label>
+      <textarea name="description" rows="3" required>{{ submission.description }}</textarea>
+    </div>
+    <div class="form-group">
+      <label>Attach Additional Supporting Document(s)</label>
+      <input type="file" name="supporting_documents" multiple accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx">
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button type="submit" class="btn btn-primary" onclick="document.getElementById('resubmitAction').value='submit';">Resubmit for Review</button>
+      <button type="submit" class="btn btn-outline" onclick="document.getElementById('resubmitAction').value='draft';" formnovalidate>Save Draft</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}

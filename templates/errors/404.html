@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}404 Not Found — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:30px auto; text-align:center;">
+  <h1>404 — Page Not Found</h1>
+  <p>The requested page or public record could not be found.</p>
+  <a href="{{ url_for('public.home') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}

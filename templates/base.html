@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}FIRST-RUPEE — Government Fund Tracking & Public Accountability{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="civic-strip"></div>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{{ url_for('public.home') }}" class="brand">
+        <span class="brand-title">FIRST-RUPEE <span class="brand-badge">PUBLIC LEDGER</span></span>
+        <span class="brand-tagline">Every Rupee Accounted For. Every Project Visible.</span>
+      </a>
+      <button type="button" class="nav-toggle" id="navToggle">Menu</button>
+      <nav class="nav-links" id="navLinks">
+        <a href="{{ url_for('public.home') }}" class="{% if request.endpoint == 'public.home' %}active{% endif %}">Home</a>
+        <a href="{{ url_for('public.about') }}" class="{% if request.endpoint == 'public.about' %}active{% endif %}">About</a>
+        <a href="{{ url_for('public.projects') }}" class="{% if request.endpoint in ('public.projects', 'public.project_detail') %}active{% endif %}">Projects</a>
+        <a href="{{ url_for('public.schemes') }}" class="{% if request.endpoint == 'public.schemes' %}active{% endif %}">Schemes</a>
+        <a href="{{ url_for('public.financials') }}" class="{% if request.endpoint == 'public.financials' %}active{% endif %}">Financials</a>
+        <a href="{{ url_for('public.geographical') }}" class="{% if request.endpoint == 'public.geographical' %}active{% endif %}">Geographical</a>
+
+        {% if g.current_user %}
+          {% if g.current_user['role'] == 'Admin' %}
+            <a href="{{ url_for('admin.dashboard') }}" class="nav-cta">Admin Console</a>
+          {% else %}
+            <a href="{{ url_for('user.dashboard') }}" class="nav-cta">User Dashboard</a>
+          {% endif %}
+          <a href="{{ url_for('auth.logout') }}">Logout ({{ g.current_user['username'] }})</a>
+        {% else %}
+          <a href="{{ url_for('auth.login') }}" class="nav-cta">Login</a>
+          <a href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  {% if g.current_user %}
+  <div style="background:#e9eff6; border-bottom:1px solid #d0dae6; padding:8px 0;">
+    <div class="container" style="display:flex; gap:14px; flex-wrap:wrap; font-size:0.86rem; align-items:center;">
+      <strong style="color:#0f2942;">{{ g.current_user['role'] }} Menu:</strong>
+      {% if g.current_user['role'] == 'Admin' %}
+        <a href="{{ url_for('admin.dashboard') }}">Overview</a>
+        <a href="{{ url_for('admin.submissions') }}">Submissions</a>
+        <a href="{{ url_for('admin.projects') }}">Projects</a>
+        <a href="{{ url_for('admin.schemes_departments') }}">Schemes &amp; Geo</a>
+        <a href="{{ url_for('admin.financials') }}">Financials</a>
+        <a href="{{ url_for('admin.documents') }}">Documents &amp; Datasets</a>
+        <a href="{{ url_for('admin.ml_monitoring') }}">ML Monitoring</a>
+        <a href="{{ url_for('admin.users') }}">Users</a>
+        <a href="{{ url_for('admin.feedback') }}">Feedback</a>
+        <a href="{{ url_for('admin.audit_logs') }}">Audit Logs</a>
+      {% else %}
+        <a href="{{ url_for('user.dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('user.submit') }}">Upload &amp; Check File (CSV / PDF)</a>
+        <a href="{{ url_for('user.submissions') }}">My Checks &amp; Sample IDs</a>
+        <a href="{{ url_for('user.feedback') }}">Feedback &amp; Reports</a>
+        <a href="{{ url_for('user.profile') }}">Profile</a>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <main class="main-content">
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>FIRST-RUPEE</strong> — Government Fund Tracking and Public Accountability Platform.<br>
+        <span>Every Rupee Accounted For. Every Project Visible.</span>
+      </div>
+      <div class="footer-links">
+        <a href="{{ url_for('public.about') }}">Verification &amp; ML Policy</a>
+        <a href="{{ url_for('public.terms') }}">Terms of Service</a>
+        <a href="{{ url_for('public.privacy') }}">Privacy Policy</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

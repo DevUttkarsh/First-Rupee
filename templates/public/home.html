@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}FIRST-RUPEE — Every Rupee Accounted For. Every Project Visible.{% endblock %}
+{% block content %}
+<section class="hero">
+  <h1>Every Rupee Accounted For. Every Project Visible.</h1>
+  <p>
+    FIRST-RUPEE is a public accountability and government fund tracking platform. Explore verified projects,
+    inspect distinct financial stages from Allocation to Expenditure, and submit documented project evidence
+    for multi-layer verification.
+  </p>
+  <div class="hero-actions">
+    <a href="{{ url_for('public.projects') }}" class="btn btn-accent">Explore Public Projects</a>
+    <a href="{{ url_for('public.financials') }}" class="btn btn-outline">Financial Transparency</a>
+    {% if not g.current_user %}
+      <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Login / Submit Evidence</a>
+    {% endif %}
+  </div>
+</section>
+
+<div class="grid grid-4" style="margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-label">Published Projects</div>
+    <div class="stat-value">{{ stats.total_projects }}</div>
+    <div class="stat-sub">Publicly visible &amp; tracked</div>
+  </div>
+  <div class="stat-card accent">
+    <div class="stat-label">Active Schemes</div>
+    <div class="stat-value">{{ stats.total_schemes }}</div>
+    <div class="stat-sub">Across departments</div>
+  </div>
+  <div class="stat-card success">
+    <div class="stat-label">Financial Records</div>
+    <div class="stat-value">{{ stats.total_financial_records }}</div>
+    <div class="stat-sub">Period-separated entries</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">States / UTs Covered</div>
+    <div class="stat-value">{{ stats.states_covered }}</div>
+    <div class="stat-sub">Hierarchical geo-tracking</div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Five Distinct Financial Stages</h2>
+    </div>
+    <p style="color:var(--muted); margin-top:0;">FIRST-RUPEE never treats financial stages as interchangeable:</p>
+    <ul style="padding-left:18px; margin:0;">
+      <li><strong>Allocated:</strong> Budgetary provision earmarked for a purpose.</li>
+      <li><strong>Sanctioned:</strong> Amount formally approved for specific work.</li>
+      <li><strong>Released:</strong> Funds actually disbursed to the implementing body.</li>
+      <li><strong>Actual Expenditure:</strong> Amount reported as spent against works.</li>
+      <li><strong>Unspent Balance:</strong> Calculated only when compatible release &amp; expenditure data exist for the same reporting period.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Announcements</h2>
+    </div>
+    {% if announcements %}
+      {% for a in announcements %}
+        <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
+          <strong>{{ a.title }}</strong>
+          <div style="font-size:0.86rem; color:var(--muted);">{{ a.content }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p style="color:var(--muted);">No announcements at this time.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Recently Updated Public Projects</h2>
+    <a href="{{ url_for('public.projects') }}" class="btn btn-sm btn-outline">View All Projects</a>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Project ID</th>
+          <th>Project Name</th>
+          <th>Scheme / Dept</th>
+          <th>Location</th>
+          <th>Status</th>
+          <th>Origin</th>
+          <th>Progress</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_projects %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('public.project_detail', project_id=p.id) }}">{{ p.project_code }}</a></td>
+          <td><a href="{{ url_for('public.project_detail', project_id=p.id) }}"><strong>{{ p.name }}</strong></a></td>
+          <td>{{ p.scheme_name }}<br><small style="color:var(--muted);">{{ p.department_name }}</small></td>
+          <td>{{ p.state_name }}{% if p.district_name %} / {{ p.district_name }}{% endif %}</td>
+          <td>
+            <span class="badge {% if p.status == 'Completed' %}badge-success{% elif p.status == 'Delayed' %}badge-danger{% elif p.status == 'In Progress' %}badge-info{% else %}badge-neutral{% endif %}">
+              {{ p.status }}
+            </span>
+          </td>
+          <td><span class="badge badge-neutral">{{ p.record_origin }}</span></td>
+          <td class="num">{{ p.progress_percent }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

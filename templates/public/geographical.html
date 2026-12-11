@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Geographical Exploration — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <h1 class="card-title" style="font-size:1.4rem;">Geographical Exploration</h1>
+  </div>
+  <p style="color:var(--muted); margin-top:0;">
+    Hierarchy: <strong>India &rarr; State/UT &rarr; District &rarr; Block/City &rarr; Municipality/Panchayat &rarr; Department &rarr; Scheme &rarr; Project</strong>.
+  </p>
+
+  <form method="get" class="form-grid" style="margin-bottom:18px;">
+    <div>
+      <label for="state_id">State / UT</label>
+      <select id="state_id" name="state_id" data-cascade="true">
+        <option value="">All States / UTs</option>
+        {% for s in states %}
+          <option value="{{ s.id }}" {% if filters.state_id == s.id|string %}selected{% endif %}>{{ s.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="district_id">District</label>
+      <select id="district_id" name="district_id" data-cascade="true">
+        <option value="">-- Select District --</option>
+        {% for d in districts %}
+          <option value="{{ d.id }}" {% if filters.district_id == d.id|string %}selected{% endif %}>{{ d.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="block_city_id">Block / City</label>
+      <select id="block_city_id" name="block_city_id" data-cascade="true">
+        <option value="">-- Select Block / City --</option>
+        {% for b in blocks %}
+          <option value="{{ b.id }}" {% if filters.block_city_id == b.id|string %}selected{% endif %}>{{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="local_body_id">Municipality / Panchayat</label>
+      <select id="local_body_id" name="local_body_id">
+        <option value="">-- Select Municipality / Panchayat --</option>
+        {% for l in local_bodies %}
+          <option value="{{ l.id }}" {% if filters.local_body_id == l.id|string %}selected{% endif %}>{{ l.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="department_id">Department</label>
+      <select id="department_id" name="department_id">
+        <option value="">All Departments</option>
+        {% for dp in departments %}
+          <option value="{{ dp.id }}" {% if filters.department_id == dp.id|string %}selected{% endif %}>{{ dp.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="scheme_id">Scheme</label>
+      <select id="scheme_id" name="scheme_id">
+        <option value="">All Schemes</option>
+        {% for sc in schemes %}
+          <option value="{{ sc.id }}" {% if filters.scheme_id == sc.id|string %}selected{% endif %}>{{ sc.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div style="display:flex; align-items:flex-end; gap:8px;">
+      <button type="submit" class="btn btn-primary">Explore Location</button>
+      <a href="{{ url_for('public.geographical') }}" class="btn btn-outline">Reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">State / UT Distribution &amp; Financial Summary</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>State / UT</th>
+          <th>Published Projects</th>
+          <th>Total Allocated</th>
+          <th>Total Released</th>
+          <th>Total Expenditure</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for st in state_summary %}
+        <tr>
+          <td><a href="{{ url_for('public.geographical', state_id=st.id) }}"><strong>{{ st.name }}</strong></a></td>
+          <td class="num">{{ st.project_count }}</td>
+          <td class="num">{{ st.total_allocated|inr }}</td>
+          <td class="num">{{ st.total_released|inr }}</td>
+          <td class="num">{{ st.total_expenditure|inr }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Location-Based Project Listings ({{ projects|length }})</h2></div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Project ID</th>
+          <th>Project Name</th>
+          <th>Full Location Path</th>
+          <th>Department &amp; Scheme</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in projects %}
+        <tr>
+          <td class="mono"><a href="{{ url_for('public.project_detail', project_id=p.id) }}">{{ p.project_code }}</a></td>
+          <td><a href="{{ url_for('public.project_detail', project_id=p.id) }}"><strong>{{ p.name }}</strong></a></td>
+          <td style="font-size:0.86rem;">
+            India &rarr; {{ p.state_name }}
+            {% if p.district_name %} &rarr; {{ p.district_name }}{% endif %}
+            {% if p.block_city_name %} &rarr; {{ p.block_city_name }}{% endif %}
+            {% if p.local_body_name %} &rarr; {{ p.local_body_name }}{% endif %}
+          </td>
+          <td>{{ p.department_name }}<br><small>{{ p.scheme_name }}</small></td>
+          <td><span class="badge badge-info">{{ p.status }}</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center; color:var(--muted);">No projects found for this location filter.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

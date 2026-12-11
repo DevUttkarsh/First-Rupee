@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden — FIRST-RUPEE{% endblock %}
+{% block content %}
+<div class="card" style="max-width:600px; margin:30px auto; text-align:center;">
+  <h1 style="color:var(--danger);">403 — Access Denied</h1>
+  <p>You do not have permission to access this resource. Role-based authorization is enforced on the backend.</p>
+  <a href="{{ url_for('public.home') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}
