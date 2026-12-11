@@ -6,6 +6,12 @@
   <title>{% block title %}Workspace — FIRST RUPEE{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
   <link rel="stylesheet" href="/static/css/app.css">
+  <script>
+    (function(){
+      var t = localStorage.getItem('fr_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 </head>
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
@@ -117,6 +123,10 @@
             <svg width="16" height="16"><use href="#ico-bell"/></svg>
             {% if open_alerts_count %}<span class="dot-count">{{ open_alerts_count }}</span>{% endif %}
           </a>
+          <button type="button" class="icon-btn" id="themeToggleBtn" title="Switch Light / Dark Mode" aria-label="Toggle theme" style="width:auto;padding:0 10px;gap:6px;font-size:12px;font-weight:600;">
+            <span id="themeToggleIcon">☀️</span>
+            <span id="themeToggleLabel">Light</span>
+          </button>
           <div class="user-menu-wrap">
             <button type="button" class="user-trigger" id="userMenuBtn">
               <span class="avatar-circle">{{ (current_user.full_name[:1] if current_user else 'U') | upper }}</span>

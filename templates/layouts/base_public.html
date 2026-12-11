@@ -6,6 +6,12 @@
   <title>{% block title %}FIRST RUPEE — Public Financial Transparency{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
   <link rel="stylesheet" href="/static/css/app.css">
+  <script>
+    (function(){
+      var t = localStorage.getItem('fr_theme') || 'dark';
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
 </head>
 <body>
   <header class="public-header">
@@ -24,6 +30,10 @@
         <a href="/schemes" class="{% if active_path == '/schemes' %}active{% endif %}">Schemes</a>
         <a href="/financials" class="{% if active_path == '/financials' %}active{% endif %}">Financials</a>
         <a href="/about" class="{% if active_path == '/about' %}active{% endif %}">Methodology</a>
+        <button type="button" class="icon-btn" id="themeToggleBtn" title="Switch Light / Dark Mode" aria-label="Toggle theme" style="width:auto;padding:0 10px;gap:6px;font-size:12px;font-weight:600;">
+          <span id="themeToggleIcon">☀️</span>
+          <span id="themeToggleLabel">Light</span>
+        </button>
         {% if current_user %}
           <a href="/dashboard" class="btn btn-primary btn-sm">Open Workspace</a>
         {% else %}

@@ -36,6 +36,46 @@
   --topbar-h: 58px;
 }
 
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #F3F6FA;
+  --surface: #FFFFFF;
+  --surface-elevated: #FFFFFF;
+  --surface-alt: #F8FAFC;
+  --surface-table-header: #F1F5F9;
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --ink: #0F172A;
+  --ink-secondary: #475569;
+  --ink-muted: #64748B;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --success: #059669;
+  --success-soft: rgba(5, 150, 105, 0.1);
+  --warning: #D97706;
+  --warning-soft: rgba(217, 119, 6, 0.1);
+  --danger: #DC2626;
+  --danger-soft: rgba(220, 38, 38, 0.1);
+  --info: #0284C7;
+  --info-soft: rgba(2, 132, 199, 0.1);
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] a { color: #2563EB; }
+:root[data-theme="light"] a:hover { color: #1D4ED8; }
+:root[data-theme="light"] .sidebar { background: #FFFFFF; }
+:root[data-theme="light"] .topbar { background: rgba(255, 255, 255, 0.92); }
+:root[data-theme="light"] .public-header { background: rgba(255, 255, 255, 0.94); }
+:root[data-theme="light"] .disclaimer-strip { background: #EFF6FF; color: #1E40AF; }
+:root[data-theme="light"] .nav-item.active { color: #1D4ED8; }
+:root[data-theme="light"] .avatar-circle { color: #1D4ED8; }
+:root[data-theme="light"] .text-danger { color: #DC2626; }
+:root[data-theme="light"] .text-success { color: #059669; }
+:root[data-theme="light"] .text-warning { color: #D97706; }
+
 *, *::before, *::after { box-sizing: border-box; }
 html, body {
   margin: 0;

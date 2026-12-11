@@ -1,4 +1,26 @@
 (function () {
+  // Dark / Light Mode Toggle
+  const themeBtn = document.getElementById('themeToggleBtn');
+  const themeIcon = document.getElementById('themeToggleIcon');
+  const themeLabel = document.getElementById('themeToggleLabel');
+
+  function syncThemeUI(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    if (themeIcon) themeIcon.textContent = theme === 'light' ? '🌙' : '☀️';
+    if (themeLabel) themeLabel.textContent = theme === 'light' ? 'Dark' : 'Light';
+  }
+
+  syncThemeUI(localStorage.getItem('fr_theme') || 'dark');
+
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      localStorage.setItem('fr_theme', next);
+      syncThemeUI(next);
+    });
+  }
+
   // Workspace Sidebar Drawer (Phone & Tablet)
   const sidebar = document.getElementById('appSidebar');
   const sidebarBackdrop = document.getElementById('sidebarBackdrop');
