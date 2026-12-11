@@ -1,140 +1,178 @@
 import re
 import secrets
-from datetime import datetime, timedelta
-from flask import Blueprint, flash, g, redirect, render_template, request, session, url_for
-from werkzeug.security import generate_password_hash
-from database.db import get_db
+from datetime import datetime, timedelta, timezone
+from fastapi import APIRouter, Depends, Form, Request
+from fastapi.responses import RedirectResponse
+from routes.deps import (
+    attach_session_cookie,
+    check_csrf_or_403,
+    get_request_context,
+    redirect_with_flash,
+    render,
+    set_flash,
+)
 from services.auth_service import authenticate_user, log_audit, register_normal_user
+from services.security_service import (
+    check_login_rate_limit,
+    clear_login_attempts,
+    hash_password,
+    new_session_nonce,
+    record_failed_login,
+)
 
-auth_bp = Blueprint("auth", __name__)
-
-
-@auth_bp.route("/login", methods=["GET", "POST"])
-def login():
-    if g.current_user is not None:
-        return redirect(url_for("admin.dashboard") if g.current_user["role"] == "Admin" else url_for("user.dashboard"))
-
-    if request.method == "POST":
-        identifier = request.form.get("identifier", "").strip()
-        password = request.form.get("password", "")
-        remember = request.form.get("remember_me") == "on"
-
-        if not identifier or not password:
-            flash("Please enter both your email/username and password.", "danger")
-            return render_template("auth/login.html", identifier=identifier)
-
-        db = get_db()
-        user, err = authenticate_user(db, identifier, password)
-        if err:
-            log_audit(db, "LOGIN_FAILED", f"Failed login attempt for '{identifier}': {err}")
-            flash(err, "danger")
-            return render_template("auth/login.html", identifier=identifier)
-
-        session.clear()
-        session["user_id"] = user["id"]
-        session.permanent = remember
-        log_audit(db, "LOGIN_SUCCESS", f"{user['role']} '{user['username']}' logged in.", "user", user["id"], user)
-
-        next_url = request.args.get("next")
-        if next_url and next_url.startswith("/"):
-            return redirect(next_url)
-        if user["role"] == "Admin":
-            return redirect(url_for("admin.dashboard"))
-        return redirect(url_for("user.dashboard"))
-
-    return render_template("auth/login.html", identifier="")
+router = APIRouter()
 
 
-@auth_bp.route("/register", methods=["GET", "POST"])
-def register():
-    if g.current_user is not None:
-        return redirect(url_for("user.dashboard"))
-
-    if request.method == "POST":
-        full_name = request.form.get("full_name", "").strip()
-        email = request.form.get("email", "").strip()
-        username = request.form.get("username", "").strip()
-        password = request.form.get("password", "")
-        confirm_password = request.form.get("confirm_password", "")
-        terms = request.form.get("terms_accepted") == "on"
-
-        errors = []
-        if len(full_name) < 2:
-            errors.append("Full name must be at least 2 characters.")
-        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
-            errors.append("Please enter a valid email address.")
-        if not re.match(r"^[a-zA-Z0-9_.-]{3,30}$", username):
-            errors.append("Username must be 3–30 characters (letters, numbers, _, ., -).")
-        if len(password) < 8:
-            errors.append("Password must be at least 8 characters long.")
-        if password != confirm_password:
-            errors.append("Passwords do not match.")
-        if not terms:
-            errors.append("You must accept the Terms of Service and Privacy Policy.")
-
-        if errors:
-            for e in errors:
-                flash(e, "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, username=username)
-
-        db = get_db()
-        user, err = register_normal_user(db, full_name, email, username, password)
-        if err:
-            flash(err, "danger")
-            return render_template("auth/register.html", full_name=full_name, email=email, username=username)
-
-        flash("Registration successful! Please log in with your credentials.", "success")
-        return redirect(url_for("auth.login"))
-
-    return render_template("auth/register.html", full_name="", email="", username="")
+@router.get("/login")
+def login_page(request: Request, next: str = "", ctx: dict = Depends(get_request_context)):
+    if ctx["current_user"]:
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return render(request, "auth/login.html", ctx, {"identifier": "", "next": next})
 
 
-@auth_bp.route("/forgot-password", methods=["GET", "POST"])
-def forgot_password():
-    """Safe password recovery flow using a short-lived single-use reset token."""
-    token_preview = None
-    if request.method == "POST":
-        action = request.form.get("action", "request")
-        db = get_db()
+@router.post("/login")
+def login_submit(
+    request: Request,
+    identifier: str = Form(""),
+    password: str = Form(""),
+    next: str = Form(""),
+    csrf_token: str = Form(""),
+    ctx: dict = Depends(get_request_context),
+):
+    check_csrf_or_403(ctx, csrf_token)
+    db = ctx["db"]
+    client_ip = request.client.host if request.client else "unknown"
+    rate_key = f"{client_ip}:{identifier.strip().lower()}"
 
-        if action == "request":
-            email = request.form.get("email", "").strip().lower()
-            user = db.execute("SELECT * FROM users WHERE lower(email) = ?", (email,)).fetchone()
-            if user:
-                token = secrets.token_urlsafe(24)
-                expiry = (datetime.utcnow() + timedelta(minutes=30)).isoformat()
-                db.execute("UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE id = ?", (token, expiry, user["id"]))
-                db.commit()
-                log_audit(db, "PASSWORD_RESET_REQUESTED", f"Reset token issued for {user['username']}", "user", user["id"], user)
-                token_preview = token
-            flash("If an account matches that email, a time-limited reset token has been generated (shown below for local demo).", "info")
-        elif action == "reset":
-            token = request.form.get("token", "").strip()
-            new_pw = request.form.get("new_password", "")
-            confirm_pw = request.form.get("confirm_password", "")
-            user = db.execute("SELECT * FROM users WHERE reset_token = ?", (token,)).fetchone()
-            if not user or not user["reset_token_expiry"] or datetime.utcnow() > datetime.fromisoformat(user["reset_token_expiry"]):
-                flash("Invalid or expired reset token.", "danger")
-            elif len(new_pw) < 8 or new_pw != confirm_pw:
-                flash("Password must be at least 8 characters and match confirmation.", "danger")
-            else:
-                db.execute(
-                    "UPDATE users SET password_hash = ?, reset_token = NULL, reset_token_expiry = NULL, updated_at = datetime('now') WHERE id = ?",
-                    (generate_password_hash(new_pw), user["id"]),
-                )
-                db.commit()
-                log_audit(db, "PASSWORD_RESET_COMPLETED", f"Password reset via token for {user['username']}", "user", user["id"], user)
-                flash("Password updated successfully. You may now log in.", "success")
-                return redirect(url_for("auth.login"))
+    allowed, retry = check_login_rate_limit(rate_key)
+    if not allowed:
+        log_audit(db, "LOGIN_THROTTLED", f"Login rate limit hit for '{identifier}' from {client_ip}.", ip_address=client_ip)
+        return render(
+            request,
+            "auth/login.html",
+            ctx,
+            {"identifier": identifier, "next": next, "error": f"Too many failed attempts. Please retry after {retry}s."},
+            status_code=429,
+        )
 
-    return render_template("auth/forgot_password.html", token_preview=token_preview)
+    user, err = authenticate_user(db, identifier, password)
+    if err:
+        record_failed_login(rate_key)
+        log_audit(db, "LOGIN_FAILED", f"Failed login attempt for '{identifier}': {err}", ip_address=client_ip)
+        return render(
+            request,
+            "auth/login.html",
+            ctx,
+            {"identifier": identifier, "next": next, "error": err},
+            status_code=401,
+        )
+
+    clear_login_attempts(rate_key)
+    new_sess = {"nonce": new_session_nonce(), "user_id": user["id"]}
+    log_audit(db, "LOGIN_SUCCESS", f"{user['role']} '{user['username']}' logged in.", "user", user["id"], user, ip_address=client_ip)
+
+    target = "/dashboard"
+    if next and next.startswith("/") and not next.startswith("//"):
+        target = next
+
+    return redirect_with_flash(target, f"Welcome back, {user['full_name']} ({user['role']}).", "success", new_sess)
 
 
-@auth_bp.route("/logout", methods=["POST", "GET"])
-def logout():
-    db = get_db()
-    if g.current_user is not None:
-        log_audit(db, "LOGOUT", f"Account '{g.current_user['username']}' logged out.", "user", g.current_user["id"], g.current_user)
-    session.clear()
-    flash("You have been logged out.", "info")
-    return redirect(url_for("auth.login"))
+@router.get("/register")
+def register_page(request: Request, ctx: dict = Depends(get_request_context)):
+    if ctx["current_user"]:
+        return RedirectResponse(url="/dashboard", status_code=303)
+    return render(request, "auth/register.html", ctx, {"full_name": "", "email": "", "username": ""})
+
+
+@router.post("/register")
+def register_submit(
+    request: Request,
+    full_name: str = Form(""),
+    email: str = Form(""),
+    username: str = Form(""),
+    password: str = Form(""),
+    confirm_password: str = Form(""),
+    terms_accepted: str = Form(""),
+    csrf_token: str = Form(""),
+    ctx: dict = Depends(get_request_context),
+):
+    check_csrf_or_403(ctx, csrf_token)
+    errors = []
+    if len(full_name.strip()) < 2:
+        errors.append("Full name must be at least 2 characters.")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email.strip()):
+        errors.append("Please enter a valid email address.")
+    if not re.match(r"^[a-zA-Z0-9_.-]{3,30}$", username.strip()):
+        errors.append("Username must be 3-30 characters (letters, numbers, _, ., -).")
+    if len(password) < 8:
+        errors.append("Password must be at least 8 characters.")
+    if password != confirm_password:
+        errors.append("Passwords do not match.")
+    if terms_accepted != "on":
+        errors.append("You must accept the platform terms and responsible-use policy.")
+
+    if errors:
+        return render(
+            request,
+            "auth/register.html",
+            ctx,
+            {"full_name": full_name, "email": email, "username": username, "error": " ".join(errors)},
+            status_code=400,
+        )
+
+    user, err = register_normal_user(ctx["db"], full_name, email, username, password)
+    if err:
+        return render(
+            request,
+            "auth/register.html",
+            ctx,
+            {"full_name": full_name, "email": email, "username": username, "error": err},
+            status_code=400,
+        )
+
+    return redirect_with_flash("/login", "Officer account created. Please sign in.", "success", ctx["session"])
+
+
+@router.get("/forgot-password")
+def forgot_password_page(request: Request, ctx: dict = Depends(get_request_context)):
+    return render(request, "auth/forgot_password.html", ctx, {})
+
+
+@router.post("/forgot-password")
+def forgot_password_submit(
+    request: Request,
+    email: str = Form(""),
+    csrf_token: str = Form(""),
+    ctx: dict = Depends(get_request_context),
+):
+    """Secure password reset request: NEVER exposes raw reset tokens in the HTTP response."""
+    check_csrf_or_403(ctx, csrf_token)
+    db = ctx["db"]
+    clean_email = email.strip().lower()
+    user = db.execute("SELECT id, username FROM users WHERE lower(email) = ?", (clean_email,)).fetchone()
+    if user:
+        token = secrets.token_urlsafe(32)
+        expiry = (datetime.now(timezone.utc) + timedelta(minutes=20)).isoformat()
+        db.execute("UPDATE users SET reset_token = ?, reset_token_expiry = ? WHERE id = ?", (hash_password(token), expiry, user["id"]))
+        db.commit()
+        log_audit(db, "PASSWORD_RESET_REQUESTED", f"Password reset requested for {user['username']} (token stored hashed, never publicly exposed).", "user", user["id"], user)
+
+    return redirect_with_flash(
+        "/login",
+        "If a matching account exists, an administrator-verified password reset request has been logged.",
+        "info",
+        ctx["session"],
+    )
+
+
+@router.post("/logout")
+@router.get("/logout")
+def logout(request: Request, ctx: dict = Depends(get_request_context)):
+    db = ctx["db"]
+    if ctx["current_user"]:
+        log_audit(db, "LOGOUT", f"Account '{ctx['current_user']['username']}' signed out.", "user", ctx["current_user"]["id"], ctx["current_user"])
+    resp = RedirectResponse(url="/login", status_code=303)
+    set_flash(resp, "You have been signed out.", "info")
+    attach_session_cookie(resp, {"nonce": new_session_nonce(), "user_id": None})
+    return resp

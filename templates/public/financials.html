@@ -1,184 +1,105 @@
-{% extends "base.html" %}
-{% block title %}Financial Transparency — FIRST-RUPEE{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}Public Financial Ledger — FIRST RUPEE{% endblock %}
 {% block content %}
-<div class="card">
-  <div class="card-header">
-    <h1 class="card-title" style="font-size:1.4rem;">Financial Transparency Ledger</h1>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Public Financial Transparency &amp; Trends</h1>
+    <p class="page-desc">Consolidated department and project financial positions alongside experimental pure-Python forecasting models.</p>
   </div>
-  <p style="color:var(--muted); margin-top:0;">
-    Allocated, Sanctioned, Released, Expenditure, and Unspent Balance are displayed separately. Unspent balances are shown
-    only where compatible Released and Expenditure figures exist for the same reporting period.
-  </p>
+</div>
 
-  <form method="get" class="form-grid" style="margin-bottom:18px;">
-    <div>
-      <label for="financial_year">Financial Year</label>
-      <select id="financial_year" name="financial_year">
-        <option value="">All Years</option>
-        {% for y in years %}
-          <option value="{{ y }}" {% if filters.financial_year == y %}selected{% endif %}>{{ y }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="department_id">Department</label>
-      <select id="department_id" name="department_id">
-        <option value="">All Departments</option>
-        {% for d in departments %}
-          <option value="{{ d.id }}" {% if filters.department_id == d.id|string %}selected{% endif %}>{{ d.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="scheme_id">Scheme</label>
-      <select id="scheme_id" name="scheme_id">
-        <option value="">All Schemes</option>
-        {% for s in schemes %}
-          <option value="{{ s.id }}" {% if filters.scheme_id == s.id|string %}selected{% endif %}>{{ s.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div>
-      <label for="state_id">State / UT</label>
-      <select id="state_id" name="state_id">
-        <option value="">All States / UTs</option>
-        {% for st in states %}
-          <option value="{{ st.id }}" {% if filters.state_id == st.id|string %}selected{% endif %}>{{ st.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div style="display:flex; align-items:flex-end; gap:8px;">
-      <button type="submit" class="btn btn-primary">Filter</button>
-      <a href="{{ url_for('public.financials') }}" class="btn btn-outline">Reset</a>
-    </div>
-  </form>
+<form method="get" action="/financials" class="filter-bar">
+  <div class="form-group" style="margin:0;">
+    <label>Financial Year</label>
+    <select name="financial_year" class="form-control">
+      <option value="">All Years</option>
+      {% for y in years %}
+        <option value="{{ y }}" {% if filters.financial_year == y %}selected{% endif %}>{{ y }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin:0;">
+    <label>Department</label>
+    <select name="department_id" class="form-control">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d.id }}" {% if filters.department_id == (d.id | string) %}selected{% endif %}>{{ d.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Filter</button>
+</form>
 
-  <div class="grid grid-2">
-    <div>
-      <h3 style="margin-top:0;">Financial Stages by Year (₹ Crore)</h3>
-      <div class="chart-box">
-        <canvas id="finGroupedChart" width="560" height="270"></canvas>
-      </div>
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Sanctioned Budget</div>
+    <div class="kpi-val">{{ metrics.total_sanctioned_paise | paise }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Released Funds</div>
+    <div class="kpi-val">{{ metrics.total_released_paise | paise }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Actual Expenditure</div>
+    <div class="kpi-val">{{ metrics.total_expenditure_paise | paise }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Available Balance</div>
+    <div class="kpi-val">{{ metrics.available_balance_paise | paise }}</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Fund Utilisation Trend (Experimental OLS Regression)</h2>
+      <span class="badge badge-warning">Experimental</span>
     </div>
-    <div>
-      <h3 style="margin-top:0;">Fund Utilisation Trend (Custom Linear Regression)</h3>
+    <div class="card-body">
       {% if utilisation_pred.available %}
-        <div class="chart-box">
-          <canvas id="utilTrendChart" width="560" height="240"></canvas>
-        </div>
-        <div class="alert alert-warning" style="font-size:0.84rem; margin-top:8px;">
-          <strong>Estimate Only (Not Official Financial Figures):</strong>
-          Algorithm: {{ utilisation_pred.algorithm }} | R² = {{ utilisation_pred.r_squared }} |
-          Prediction Period: {{ utilisation_pred.prediction_period }}. {{ utilisation_pred.limitations }}
-        </div>
+        <p class="text-muted" style="font-size:12.5px;">{{ utilisation_pred.algorithm }} | R² = <strong class="mono">{{ utilisation_pred.r_squared }}</strong></p>
+        <table class="data-table">
+          <thead><tr><th>FY</th><th>Utilisation %</th><th>Type</th></tr></thead>
+          <tbody>
+            {% for h in utilisation_pred.historical %}
+              <tr><td class="mono">{{ h.financial_year }}</td><td class="mono">{{ h.utilisation_pct }}%</td><td><span class="badge badge-neutral">Observed</span></td></tr>
+            {% endfor %}
+            {% for e in utilisation_pred.estimates %}
+              <tr><td class="mono">{{ e.financial_year }}</td><td class="mono">{{ e.estimated_utilisation_pct }}%</td><td><span class="badge badge-warning">Projected Estimate</span></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
       {% else %}
-        <div class="alert alert-info">{{ utilisation_pred.message }}</div>
+        <p class="text-muted">{{ utilisation_pred.message }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Project Delay Risk (Experimental Random Forest)</h2>
+      <span class="badge badge-warning">Experimental</span>
+    </div>
+    <div class="card-body">
+      {% if delay_pred.available %}
+        <p class="text-muted" style="font-size:12.5px;">Trained on {{ delay_pred.training_records }} historical projects ({{ delay_pred.limitations }})</p>
+        <table class="data-table">
+          <thead><tr><th>Project</th><th>Progress</th><th>Delay Prob.</th><th>Risk</th></tr></thead>
+          <tbody>
+            {% for pr in delay_pred.predictions[:6] %}
+              <tr>
+                <td class="mono">{{ pr.project_code }}</td>
+                <td class="mono">{{ pr.progress_percent }}%</td>
+                <td class="mono">{{ pr.estimated_delay_probability }}%</td>
+                <td><span class="badge badge-{{ pr.risk_level | lower }}">{{ pr.risk_level }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p class="text-muted">{{ delay_pred.message }}</p>
       {% endif %}
     </div>
   </div>
 </div>
-
-<div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Detailed Financial Records ({{ records|length }})</h2>
-  </div>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>FY &amp; Period</th>
-          <th>Project / Scheme</th>
-          <th>Department &amp; State</th>
-          <th>Allocated</th>
-          <th>Sanctioned</th>
-          <th>Released</th>
-          <th>Expenditure</th>
-          <th>Unspent Balance</th>
-          <th>Source &amp; Status</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for r in records %}
-        <tr>
-          <td><strong>{{ r.financial_year }}</strong><br><small>{{ r.reporting_period }}</small></td>
-          <td>
-            {% if r.project_id %}
-              <a href="{{ url_for('public.project_detail', project_id=r.project_id) }}"><strong>{{ r.project_name }}</strong></a>
-            {% else %}
-              <strong>Scheme-Level Record</strong>
-            {% endif %}
-            <br><small style="color:var(--muted);">{{ r.scheme_name }}</small>
-          </td>
-          <td>{{ r.department_name }}<br><small>{{ r.state_name or 'National' }}</small></td>
-          <td class="num">{{ r.allocated_amount|inr }}</td>
-          <td class="num">{{ r.sanctioned_amount|inr }}</td>
-          <td class="num">{{ r.released_amount|inr }}</td>
-          <td class="num">{{ r.expenditure_amount|inr }}</td>
-          <td class="num">{% if r.unspent_calculable %}{{ r.unspent_balance|inr }}{% else %}Incompatible / N/A{% endif %}</td>
-          <td>
-            <span class="badge badge-neutral">{{ r.record_origin }}</span><br>
-            <small>{{ r.verification_status }} | {{ r.updated_at[:10] }}</small>
-          </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="9" style="text-align:center; color:var(--muted);">No financial records match the selected filters.</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Project Delay Risk Estimates (Custom Random Forest)</h2>
-  </div>
-  {% if delay_pred.available %}
-    <p style="font-size:0.88rem; color:var(--muted);">
-      <strong>Algorithm:</strong> {{ delay_pred.algorithm }} | Trained on {{ delay_pred.training_records }} historical projects
-      ({{ delay_pred.completed_count }} Completed, {{ delay_pred.delayed_count }} Delayed).
-      <em>{{ delay_pred.limitations }}</em>
-    </p>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Project</th>
-            <th>Current Status</th>
-            <th>Progress</th>
-            <th>Estimated Delay Risk</th>
-            <th>Indicators Considered</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for pr in delay_pred.predictions %}
-          <tr>
-            <td><a href="{{ url_for('public.project_detail', project_id=pr.project_id) }}">{{ pr.project_code }} — {{ pr.project_name }}</a></td>
-            <td>{{ pr.current_status }}</td>
-            <td class="num">{{ pr.progress_percent }}%</td>
-            <td>
-              <span class="badge {% if pr.risk_level == 'High' %}badge-danger{% elif pr.risk_level == 'Medium' %}badge-warning{% else %}badge-success{% endif %}">
-                {{ pr.risk_level }} ({{ pr.estimated_delay_probability }}%)
-              </span>
-            </td>
-            <td style="font-size:0.84rem;">{{ pr.indicators }}</td>
-          </tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  {% else %}
-    <div class="alert alert-info">{{ delay_pred.message }}</div>
-  {% endif %}
-</div>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
-<script>
-  const byYearData = {{ by_year|tojson }};
-  drawGroupedFinancialChart("finGroupedChart", byYearData);
-  {% if utilisation_pred.available %}
-  drawUtilisationTrendChart("utilTrendChart", {{ utilisation_pred.historical|tojson }}, {{ utilisation_pred.estimates|tojson }});
-  {% endif %}
-</script>
 {% endblock %}

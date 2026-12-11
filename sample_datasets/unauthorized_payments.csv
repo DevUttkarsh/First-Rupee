@@ -1,0 +1,6 @@
+transaction_id,invoice_number,payment_reference,vendor_code,vendor_name,department,scheme,project,transaction_date,invoice_amount,paid_amount,approval_reference,expenditure_category
+TX-UNAUTH-5001,INV-UA-5001,PAY-UA-5001,VND-SYN-010,Malwa Aggregate Suppliers,MORD,PMGSY,FR-MH-2024-001,2026-03-01,340000.00,340000.00,,Materials
+TX-UNAUTH-5002,INV-UA-5002,PAY-UA-5002,VND-SYN-010,Malwa Aggregate Suppliers,MOJS,JJM,FR-MH-2024-002,2026-03-03,410000.00,410000.00,,Materials
+TX-UNAUTH-5003,INV-UA-5003,PAY-UA-5003,VND-SYN-014,Chambal Cement Distributors,MORD,PMGSY,FR-UP-2023-010,2026-03-05,491000.00,491000.00,APR-UA-5003,Materials
+TX-UNAUTH-5004,INV-UA-5004,PAY-UA-5004,VND-SYN-014,Chambal Cement Distributors,MORD,PMGSY,FR-UP-2023-010,2026-03-09,494000.00,494000.00,APR-UA-5004,Materials
+TX-UNAUTH-5005,INV-UA-5005,PAY-UA-5005,VND-SYN-006,Aravalli School Furniture Works,MOE,SSA,FR-MH-2023-007,2026-03-11,115000.00,115000.00,APR-UA-5005,Equipment

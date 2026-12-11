@@ -1,0 +1,151 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Batch #{{ analysis.batch.id }} Analysis — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Batch #{{ analysis.batch.id }} Analysis{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="text-muted mono" style="font-size:12px;">BATCH #{{ analysis.batch.id }} • {{ analysis.batch.filename }} • SHA-256: {{ analysis.batch.file_hash[:20] }}...</div>
+    <h1 class="page-title">Automated Financial Risk Analysis Result</h1>
+    <p class="page-desc">Validation, duplicate screening, ML anomaly detection, budget deviation, vendor concentration, and scoring completed automatically.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/reports/export/docx?batch_id={{ analysis.batch.id }}" class="btn btn-primary">Download DOCX Report</a>
+    <a href="/reports/export/pptx?batch_id={{ analysis.batch.id }}" class="btn btn-primary">Download PPTX Presentation</a>
+    <a href="/reports/export/xlsx?batch_id={{ analysis.batch.id }}" class="btn">Download Excel Report</a>
+    <a href="/reports/export/csv?batch_id={{ analysis.batch.id }}" class="btn">Download CSV Report</a>
+    <a href="/reports/print?batch_id={{ analysis.batch.id }}" target="_blank" class="btn">Print / Save as PDF</a>
+  </div>
+</div>
+
+<div class="alert-banner alert-warning">
+  <span><strong>Responsible AI Notice:</strong> AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Records Uploaded</div>
+    <div class="kpi-val">{{ analysis.total_records }}</div>
+    <div class="kpi-sub">Valid committed: <strong class="text-success">{{ analysis.valid_records }}</strong></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Rejected / Blocked Duplicates</div>
+    <div class="kpi-val text-danger">{{ analysis.rejected_records }} / {{ analysis.duplicate_blocked_records }}</div>
+    <div class="kpi-sub">Preserved in Import Staging</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Suspicious Records Flagged</div>
+    <div class="kpi-val text-warning">{{ analysis.suspicious_records }}</div>
+    <div class="kpi-sub">Critical: {{ analysis.risk_distribution.Critical }} • High: {{ analysis.risk_distribution.High }} • Med: {{ analysis.risk_distribution.Medium }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Batch Total Paid</div>
+    <div class="kpi-val">{{ analysis.total_paid_paise | paise }}</div>
+    <div class="kpi-sub">Invoiced: {{ analysis.total_invoiced_paise | paise }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Estimated Flagged Exposure</div>
+    <div class="kpi-val text-danger">{{ analysis.estimated_exposure_paise | paise }}</div>
+    <div class="kpi-sub">Estimated flagged value — NOT confirmed loss</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Batch Risk Distribution (SVG)</h2></div>
+    <div class="card-body">
+      {% set rd = analysis.risk_distribution %}
+      {% set max_rd = [rd.Critical, rd.High, rd.Medium, rd.Low, 1] | max %}
+      <svg viewBox="0 0 460 170" width="100%" height="165" role="img" aria-label="Batch Risk Distribution">
+        {% for lbl, cnt, col in [
+          ('Critical (80-100)', rd.Critical, '#DC2626'),
+          ('High (60-79)', rd.High, '#EA580C'),
+          ('Medium (30-59)', rd.Medium, '#D97706'),
+          ('Low (0-29)', rd.Low, '#059669')
+        ] %}
+          {% set y = 16 + loop.index0 * 38 %}
+          {% set w = ((cnt / max_rd) * 240) | round(1) %}
+          <text x="4" y="{{ y + 16 }}" font-size="12" fill="#0F172A" font-weight="600">{{ lbl }}</text>
+          <rect x="145" y="{{ y + 2 }}" width="{{ w }}" height="18" rx="4" fill="{{ col }}"/>
+          <text x="{{ 155 + w }}" y="{{ y + 16 }}" font-size="12" fill="#0F172A" font-weight="700">{{ cnt }}</text>
+        {% endfor %}
+      </svg>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Department Breakdown in Batch</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Department</th><th>TXs</th><th>Invoiced</th><th>Paid</th><th>Flagged</th></tr></thead>
+        <tbody>
+          {% for d in analysis.department_breakdown %}
+          <tr>
+            <td class="mono"><strong>{{ d.department }}</strong></td>
+            <td class="mono">{{ d.count }}</td>
+            <td class="mono">{{ d.invoiced | paise }}</td>
+            <td class="mono">{{ d.paid | paise }}</td>
+            <td class="mono {% if d.flagged > 0 %}text-danger{% endif %}">{{ d.flagged }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-muted">No committed rows in this batch.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Detected Irregularities &amp; Blocked Duplicates ({{ analysis.alerts | length }})</h2>
+    <a href="/alerts" class="btn btn-sm">Open Full Alerts Queue</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Alert</th><th>TX / Target</th><th>Category</th><th>Score Breakdown (D/M/B/V/A)</th><th>Exposure</th><th>Risk</th><th>Inspect</th></tr></thead>
+      <tbody>
+        {% for a in analysis.alerts %}
+        <tr>
+          <td class="mono">#{{ a.id }}</td>
+          <td class="mono"><strong>{{ a.transaction_id or a.target_type }}</strong></td>
+          <td><strong>{{ a.anomaly_category }}</strong><div class="text-muted" style="font-size:11.5px;">{{ a.reasons[0] if a.reasons else '' }}</div></td>
+          <td class="mono">{{ a.duplicate_score }}/{{ a.ml_score }}/{{ a.budget_score }}/{{ a.vendor_score }}/{{ a.approval_score }}</td>
+          <td class="mono">{{ a.exposure_paise | paise }}</td>
+          <td><span class="badge badge-{{ a.risk_level | lower }}">{{ a.risk_level }} ({{ a.risk_score }})</span></td>
+          <td style="white-space:nowrap;">
+            <button type="button" class="btn btn-sm" data-alert-drawer="{{ a.id }}">Evidence</button>
+            <a href="/alerts/{{ a.id }}" class="btn btn-sm btn-primary">Investigate</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted">No irregularities flagged for this dataset.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Committed Batch Transactions ({{ analysis.transactions | length }})</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>TX ID</th><th>Invoice</th><th>Project</th><th>Vendor</th><th>Invoiced</th><th>Paid</th><th>Risk Score</th></tr></thead>
+      <tbody>
+        {% for t in analysis.transactions %}
+        <tr>
+          <td class="mono">{{ t.transaction_id }}</td>
+          <td class="mono">{{ t.invoice_number }}</td>
+          <td class="mono">{{ t.project_code }}</td>
+          <td>{{ t.vendor_name }}</td>
+          <td class="mono">{{ t.invoice_amount_paise | paise }}</td>
+          <td class="mono">{{ t.paid_amount_paise | paise }}</td>
+          <td><span class="badge badge-{{ t.risk_level | lower }}">{{ t.risk_level }} ({{ t.risk_score }})</span></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" class="text-muted">No committed transactions in this batch.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

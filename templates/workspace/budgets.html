@@ -1,0 +1,91 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Budgets &amp; Expenditure Intelligence — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Budgets &amp; Progress{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Budget &amp; Expenditure Intelligence</h1>
+    <p class="page-desc">Sanctioned allocations vs released funds vs actual expenditure and physical completion deviation (zero double-counting).</p>
+  </div>
+</div>
+
+<form method="get" action="/budgets" class="filter-bar">
+  <div class="form-group" style="margin:0;">
+    <label>Financial Year</label>
+    <select name="financial_year" class="form-control">
+      <option value="">All Years</option>
+      {% for y in years %}<option value="{{ y }}" {% if filters.financial_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin:0;">
+    <label>Department</label>
+    <select name="department_id" class="form-control">
+      <option value="">All Departments</option>
+      {% for d in departments %}<option value="{{ d.id }}" {% if filters.department_id == (d.id | string) %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="form-group" style="margin:0;">
+    <label>Scheme</label>
+    <select name="scheme_id" class="form-control">
+      <option value="">All Schemes</option>
+      {% for s in schemes %}<option value="{{ s.id }}" {% if filters.scheme_id == (s.id | string) %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Apply Filters</button>
+  <a href="/budgets" class="btn">Reset</a>
+</form>
+
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Sanctioned</div><div class="kpi-val">{{ metrics.total_sanctioned_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Released</div><div class="kpi-val">{{ metrics.total_released_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Actual Expenditure</div><div class="kpi-val">{{ metrics.total_expenditure_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Available Balance</div><div class="kpi-val {% if metrics.available_balance_paise < 0 %}text-danger{% endif %}">{{ metrics.available_balance_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Unreleased Sanctioned</div><div class="kpi-val">{{ metrics.unreleased_sanctioned_paise | paise }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Project Budget Utilisation vs Physical Progress</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Project</th>
+          <th>Dept / Scheme</th>
+          <th>Sanctioned</th>
+          <th>Released</th>
+          <th>Expenditure</th>
+          <th>Balance</th>
+          <th>Util %</th>
+          <th>Progress %</th>
+          <th>Spend–Progress Gap</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for pb in metrics.project_budgets %}
+        <tr>
+          <td class="mono"><strong>{{ pb.project_code }}</strong><div class="text-muted" style="font-family:var(--font-sans);font-size:12px;">{{ pb.name[:42] }}</div></td>
+          <td>{{ pb.department_code }} / {{ pb.scheme_name[:22] }}</td>
+          <td class="mono">{{ pb.sanctioned_paise | paise }}</td>
+          <td class="mono">{{ pb.released_paise | paise }}</td>
+          <td class="mono"><strong>{{ pb.expenditure_paise | paise }}</strong></td>
+          <td class="mono {% if pb.available_paise < 0 %}text-danger{% endif %}">{{ pb.available_paise | paise }}</td>
+          <td style="min-width:105px;">
+            <div class="mono" style="font-size:12px;">{{ pb.util_pct }}%</div>
+            <div class="progress-track"><div class="progress-fill {% if pb.util_pct > 100 %}danger{% endif %}" style="width:{{ [pb.util_pct, 100] | min }}%"></div></div>
+          </td>
+          <td style="min-width:105px;">
+            <div class="mono" style="font-size:12px;">{{ pb.progress_percent }}%</div>
+            <div class="progress-track"><div class="progress-fill success" style="width:{{ pb.progress_percent }}%"></div></div>
+          </td>
+          <td>
+            <span class="badge {% if pb.spend_progress_deviation >= 35 or pb.excess_paise > 0 %}badge-danger{% elif pb.spend_progress_deviation >= 15 %}badge-warning{% else %}badge-low{% endif %}">
+              {% if pb.spend_progress_deviation > 0 %}+{% endif %}{{ pb.spend_progress_deviation }}%
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

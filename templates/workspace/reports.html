@@ -1,0 +1,106 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Reports &amp; Model Evaluation — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Reports &amp; Model Eval{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Audit Reports &amp; AI Model Evaluation</h1>
+    <p class="page-desc">Export dataset-specific or full-ledger DOCX, PPTX, Excel, CSV, and printable PDF reports backed by actual SQLite results.</p>
+  </div>
+  <div class="page-actions">
+    {% set bparam = ('?batch_id=' ~ selected_batch_id) if selected_batch_id else '' %}
+    <a href="/reports/export/docx{{ bparam }}" class="btn btn-primary">Download DOCX Report</a>
+    <a href="/reports/export/pptx{{ bparam }}" class="btn btn-primary">Download PPTX Presentation</a>
+    <a href="/reports/export/xlsx{{ bparam }}" class="btn">Download Excel Report</a>
+    <a href="/reports/export/csv{{ bparam }}" class="btn">Download CSV Report</a>
+    <a href="/reports/print{{ bparam }}" target="_blank" class="btn">Print / Save as PDF</a>
+  </div>
+</div>
+
+<form method="get" action="/reports" class="filter-bar">
+  <div class="form-group" style="margin:0;flex:1;min-width:260px;">
+    <label>Select Uploaded Dataset / Report Scope</label>
+    <select name="batch_id" class="form-control">
+      <option value="">Full Financial Ledger (All Committed Batches)</option>
+      {% for b in batches %}
+        <option value="{{ b.id }}" {% if selected_batch_id == b.id %}selected{% endif %}>
+          Batch #{{ b.id }} — {{ b.filename }} ({{ b.valid_rows }} valid, {{ b.duplicate_blocked_rows }} dup blocked)
+        </option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Load Scope</button>
+  {% if selected_batch_id %}
+    <a href="/import/batch/{{ selected_batch_id }}" class="btn">Open Batch Analysis View</a>
+  {% endif %}
+</form>
+
+{% if selected_analysis %}
+<div class="kpi-grid">
+  <div class="kpi-card"><div class="kpi-label">Selected Scope</div><div class="kpi-val" style="font-size:15px;">{{ selected_analysis.batch.filename }}</div><div class="kpi-sub">Generated {{ selected_analysis.generated_at }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Records / Suspicious</div><div class="kpi-val">{{ selected_analysis.total_records }} / {{ selected_analysis.suspicious_records }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Total Paid in Scope</div><div class="kpi-val">{{ selected_analysis.total_paid_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-label">Estimated Flagged Exposure</div><div class="kpi-val text-danger">{{ selected_analysis.estimated_exposure_paise | paise }}</div></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Model Evaluation on Labeled Synthetic Benchmark (threshold &ge; {{ eval_metrics.score_threshold or 30 }})</h2>
+    <span class="badge badge-info">Computed Live From SQLite</span>
+  </div>
+  <div class="card-body">
+    {% if eval_metrics.available %}
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="kpi-label">Evaluated Records</div><div class="kpi-val">{{ eval_metrics.evaluated_records }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">True Positives / False Positives</div><div class="kpi-val">{{ eval_metrics.true_positives }} / {{ eval_metrics.false_positives }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">False Negatives / True Negatives</div><div class="kpi-val">{{ eval_metrics.false_negatives }} / {{ eval_metrics.true_negatives }}</div></div>
+      <div class="kpi-card"><div class="kpi-label">Precision / Recall / F1</div><div class="kpi-val" style="font-size:17px;">{{ (eval_metrics.precision * 100) | round(1) }}% / {{ (eval_metrics.recall * 100) | round(1) }}% / {{ (eval_metrics.f1_score * 100) | round(1) }}%</div></div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Synthetic Scenario Type</th><th>Total Labeled Records</th><th>Flagged by Engine</th><th>Detection Rate</th></tr></thead>
+        <tbody>
+          {% for bname, bdata in eval_metrics.breakdown.items() %}
+          <tr>
+            <td><strong>{{ bname }}</strong></td>
+            <td class="mono">{{ bdata.total }}</td>
+            <td class="mono">{{ bdata.detected }}</td>
+            <td class="mono">{{ ((bdata.detected / bdata.total) * 100) | round(1) if bdata.total else 0 }}%</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p class="text-muted">{{ eval_metrics.message }}</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Prototype Risk Weights &amp; Limitations</h2></div>
+    <div class="card-body" style="font-size:13px;">
+      <ul>
+        <li>Duplicate-Record Risk: <strong>{{ risk_weights.duplicate }} pts</strong></li>
+        <li>ML &amp; Statistical Anomaly (Z-Score, IQR, Custom Isolation Forest seed=42): <strong>{{ risk_weights.ml_anomaly }} pts</strong></li>
+        <li>Budget &amp; Expenditure Deviation: <strong>{{ risk_weights.budget_deviation }} pts</strong></li>
+        <li>Vendor Concentration Risk: <strong>{{ risk_weights.vendor_risk }} pts</strong></li>
+        <li>Approval Irregularity: <strong>{{ risk_weights.approval_irregularity }} pts</strong></li>
+      </ul>
+      <p class="text-muted">These weights are configurable prototype priorities, not empirically calibrated fraud probabilities. See <code>DATA_ASSUMPTIONS.md</code> and <code>AI_TOOLS_DISCLOSURE.md</code>.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Experimental Forecasting Models</h2></div>
+    <div class="card-body" style="font-size:13px;">
+      <p><strong>Random Forest Delay Classifier:</strong> {% if delay_pred.available %}Trained on {{ delay_pred.training_records }} historical projects ({{ delay_pred.predictions | length }} active projects scored).{% else %}{{ delay_pred.message }}{% endif %}</p>
+      <p><strong>OLS Linear Regression Utilisation:</strong> {% if util_pred.available %}R² = {{ util_pred.r_squared }}, slope = {{ util_pred.slope_per_year }}%/yr over {{ util_pred.historical | length }} financial years.{% else %}{{ util_pred.message }}{% endif %}</p>
+      <div class="alert-banner alert-warning" style="margin-bottom:0;"><span>AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

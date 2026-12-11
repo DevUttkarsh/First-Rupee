@@ -1,116 +1,105 @@
-{% extends "base.html" %}
-{% block title %}{{ project.name }} — FIRST-RUPEE{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}{{ project.project_code }} — FIRST RUPEE{% endblock %}
 {% block content %}
-<div style="margin-bottom:14px;">
-  <a href="{{ url_for('public.projects') }}">&larr; Back to Explore Projects</a>
+<div class="page-header">
+  <div>
+    <div class="text-muted mono" style="font-size:12px;">{{ project.project_code }} • {{ project.department_name }} • {{ project.scheme_name }}</div>
+    <h1 class="page-title">{{ project.name }}</h1>
+    <p class="page-desc">{{ project.description }}</p>
+  </div>
+  <a href="/projects" class="btn">Back to Projects</a>
 </div>
 
-<div class="card">
-  <div class="card-header">
-    <div>
-      <span class="mono" style="color:var(--muted); font-size:0.9rem;">{{ project.project_code }}</span>
-      <h1 style="margin:4px 0 0; font-size:1.5rem; color:var(--navy);">{{ project.name }}</h1>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <span class="badge {% if project.status == 'Completed' %}badge-success{% elif project.status == 'Delayed' %}badge-danger{% else %}badge-info{% endif %}">{{ project.status }}</span>
-      <span class="badge {% if project.record_origin == 'Officially Sourced' %}badge-success{% elif project.record_origin == 'Demo Data' %}badge-warning{% else %}badge-info{% endif %}">
-        Origin: {{ project.record_origin }}
-      </span>
-      <span class="badge badge-neutral">Verification: {{ project.verification_status }}</span>
-    </div>
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-label">Status</div>
+    <div class="kpi-val" style="font-size:18px;">{{ project.status }}</div>
+    <div class="kpi-sub">Origin: {{ project.record_origin }}</div>
   </div>
-
-  <p>{{ project.description }}</p>
-
-  <div class="grid grid-3" style="margin-top:16px;">
-    <div>
-      <strong>Department:</strong><br>{{ project.department_name }} ({{ project.department_code }})<br><br>
-      <strong>Scheme:</strong><br>{{ project.scheme_name }} ({{ project.scheme_code }})
-    </div>
-    <div>
-      <strong>Location Hierarchy:</strong><br>
-      India &rarr; {{ project.state_name }}
-      {% if project.district_name %} &rarr; {{ project.district_name }}{% endif %}
-      {% if project.block_city_name %} &rarr; {{ project.block_city_name }}{% endif %}
-      {% if project.local_body_name %} &rarr; {{ project.local_body_name }}{% endif %}
-      <br><br>
-      <strong>Data Source:</strong><br>{{ project.data_source_name or 'N/A' }} ({{ project.data_source_type or project.record_origin }})
-    </div>
-    <div>
-      <strong>Start Date:</strong> {{ project.start_date or '—' }}<br>
-      <strong>Expected Completion:</strong> {{ project.expected_completion_date or '—' }}<br>
-      <strong>Actual Completion:</strong> {{ project.actual_completion_date or 'Not Completed' }}<br>
-      <strong>Last Updated:</strong> {{ project.updated_at }}
-      <div class="progress-bar-bg" style="margin-top:8px;"><div class="progress-bar-fill" style="width:{{ project.progress_percent }}%;"></div></div>
-      <small class="num">Physical Progress: {{ project.progress_percent }}%</small>
-    </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Physical Progress</div>
+    <div class="kpi-val">{{ project.progress_percent | round(1) }}%</div>
+    <div class="progress-track" style="margin-top:8px;"><div class="progress-fill" style="width:{{ project.progress_percent }}%"></div></div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Location</div>
+    <div class="kpi-val" style="font-size:16px;">{{ project.state_name }}</div>
+    <div class="kpi-sub">{{ project.district_name or 'State-level' }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Timeline</div>
+    <div class="kpi-val" style="font-size:15px;">{{ project.start_date or 'N/A' }}</div>
+    <div class="kpi-sub">Target: {{ project.expected_completion_date or 'N/A' }}</div>
   </div>
 </div>
 
 <div class="card">
-  <div class="card-header">
-    <h2 class="card-title">Financial Breakdown (Distinct Categories)</h2>
-  </div>
+  <div class="card-header"><h2 class="card-title">Published Financial Statements</h2></div>
   <div class="table-wrap">
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
           <th>Financial Year</th>
-          <th>Reporting Period</th>
+          <th>Period</th>
           <th>Allocated</th>
           <th>Sanctioned</th>
           <th>Released</th>
           <th>Expenditure</th>
-          <th>Unspent Balance</th>
-          <th>Origin &amp; Verification</th>
+          <th>Source</th>
         </tr>
       </thead>
       <tbody>
         {% for f in financials %}
         <tr>
-          <td><strong>{{ f.financial_year }}</strong></td>
+          <td class="mono">{{ f.financial_year }}</td>
           <td>{{ f.reporting_period }}</td>
-          <td class="num">{{ f.allocated_amount|inr }}</td>
-          <td class="num">{{ f.sanctioned_amount|inr }}</td>
-          <td class="num">{{ f.released_amount|inr }}</td>
-          <td class="num">{{ f.expenditure_amount|inr }}</td>
-          <td class="num">{% if f.unspent_calculable %}{{ f.unspent_balance|inr }}{% else %}Not Calculable{% endif %}</td>
-          <td><span class="badge badge-neutral">{{ f.record_origin }}</span><br><small>{{ f.verification_status }}</small></td>
+          <td class="mono">{{ f.allocated_amount | inr }}</td>
+          <td class="mono">{{ f.sanctioned_amount | inr }}</td>
+          <td class="mono">{{ f.released_amount | inr }}</td>
+          <td class="mono">{{ f.expenditure_amount | inr }}</td>
+          <td><span class="badge badge-neutral">{{ f.verification_status }}</span></td>
         </tr>
         {% else %}
-        <tr><td colspan="8" style="color:var(--muted);">No published financial records for this project.</td></tr>
+        <tr><td colspan="7" class="text-muted">No financial statements published for this project.</td></tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
 </div>
 
-<div class="grid grid-2">
+<div class="grid-2">
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Progress &amp; Historical Records</h2></div>
-    {% for pr in progress %}
-      <div style="padding:8px 0; border-bottom:1px solid var(--border);">
-        <strong>{{ pr.milestone_title }}</strong> ({{ pr.progress_percent }}%)
-        <div style="font-size:0.84rem; color:var(--muted);">{{ pr.recorded_date }} — {{ pr.notes }}</div>
-      </div>
-    {% else %}
-      <p style="color:var(--muted);">No progress milestones recorded.</p>
-    {% endfor %}
+    <div class="card-header"><h2 class="card-title">Milestone Progress History</h2></div>
+    <div class="card-body">
+      {% for m in progress %}
+        <div style="padding:8px 0;border-bottom:1px solid var(--border);">
+          <div style="display:flex;justify-content:space-between;">
+            <strong>{{ m.milestone_title }}</strong>
+            <span class="mono">{{ m.recorded_date }} ({{ m.progress_percent }}%)</span>
+          </div>
+          <div class="text-muted" style="font-size:12.5px;">{{ m.notes }}</div>
+        </div>
+      {% else %}
+        <p class="text-muted">No milestone records available.</p>
+      {% endfor %}
+    </div>
   </div>
 
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Publicly Approved Supporting Documents</h2></div>
-    {% for doc in documents %}
-      <div style="padding:8px 0; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:10px;">
-        <div>
-          <strong>{{ doc.original_filename }}</strong><br>
-          <small class="mono" style="color:var(--muted);">SHA-256: {{ doc.file_hash[:20] }}...</small>
+    <div class="card-header"><h2 class="card-title">Publicly Approved Documents</h2></div>
+    <div class="card-body">
+      {% for doc in documents %}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <strong>{{ doc.original_filename }}</strong>
+            <div class="text-muted mono" style="font-size:11px;">SHA-256: {{ doc.file_hash[:24] }}...</div>
+          </div>
+          <a href="/api/documents/{{ doc.id }}/download" class="btn btn-sm">Download</a>
         </div>
-        <a href="{{ url_for('api.download_document', doc_id=doc.id) }}" class="btn btn-sm btn-outline">Download</a>
-      </div>
-    {% else %}
-      <p style="color:var(--muted);">No publicly approved documents attached to this project.</p>
-    {% endfor %}
+      {% else %}
+        <p class="text-muted">No public documents attached. Internal vendor invoices and review notes remain restricted.</p>
+      {% endfor %}
+    </div>
   </div>
 </div>
 {% endblock %}

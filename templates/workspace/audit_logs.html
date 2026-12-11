@@ -1,0 +1,50 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Tamper-Evident Audit Trail — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Audit Trail{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Tamper-Evident SHA-256 Audit Trail</h1>
+    <p class="page-desc">Every login, import batch, assignment, annotation, status resolution, and role change is SHA-256 hash-chained.</p>
+  </div>
+  <div class="page-actions">
+    {% if chain_status.valid %}
+      <span class="badge badge-success" style="font-size:13px;padding:6px 12px;">SHA-256 Chain Verified ({{ chain_status.checked }} chained entries)</span>
+    {% else %}
+      <span class="badge badge-danger" style="font-size:13px;padding:6px 12px;">Chain Verification Mismatch at Entry #{{ chain_status.broken_id }}</span>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" action="/audit-logs" class="filter-bar">
+  <div class="form-group" style="margin:0;">
+    <label>Event Type</label>
+    <select name="event_type" class="form-control">
+      <option value="">All Events</option>
+      {% for ev in event_types %}<option value="{{ ev }}" {% if selected_event == ev %}selected{% endif %}>{{ ev }}</option>{% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Filter</button>
+  <a href="/audit-logs" class="btn">Reset</a>
+</form>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Timestamp (UTC)</th><th>Account</th><th>Event</th><th>Details</th><th>Entry SHA-256</th></tr></thead>
+      <tbody>
+        {% for l in logs %}
+        <tr>
+          <td class="mono">#{{ l.id }}</td>
+          <td class="mono">{{ l.created_at }}</td>
+          <td><span class="mono">{{ l.account_username or 'system' }}</span> <span class="badge badge-neutral">{{ l.account_role or '—' }}</span></td>
+          <td class="mono">{{ l.event_type }}</td>
+          <td style="font-size:12.5px;">{{ l.details }}</td>
+          <td class="mono text-faint" style="font-size:11px;">{{ (l.entry_hash[:18] ~ '...') if l.entry_hash else 'Legacy pre-chain' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

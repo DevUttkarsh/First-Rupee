@@ -1,58 +1,54 @@
-{% extends "base.html" %}
-{% block title %}Explore Schemes — FIRST-RUPEE{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}Schemes Utilisation — FIRST RUPEE{% endblock %}
 {% block content %}
-<div class="card">
-  <div class="card-header">
-    <h1 class="card-title" style="font-size:1.4rem;">Government Schemes</h1>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Public Schemes &amp; Utilisation</h1>
+    <p class="page-desc">Scheme-level sanctioned funds, releases, and reported expenditure (Synthetic Demo Data).</p>
   </div>
-  <form method="get" class="form-grid" style="margin-bottom:18px;">
-    <div>
-      <label for="search">Search Schemes</label>
-      <input type="text" id="search" name="search" value="{{ search }}" placeholder="Scheme name or code">
-    </div>
-    <div>
-      <label for="department_id">Department</label>
-      <select id="department_id" name="department_id">
-        <option value="">All Departments</option>
-        {% for d in departments %}
-          <option value="{{ d.id }}" {% if selected_dept == d.id|string %}selected{% endif %}>{{ d.name }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div style="display:flex; align-items:flex-end; gap:8px;">
-      <button type="submit" class="btn btn-primary">Filter</button>
-      <a href="{{ url_for('public.schemes') }}" class="btn btn-outline">Reset</a>
-    </div>
-  </form>
+</div>
 
+<form method="get" action="/schemes" class="filter-bar">
+  <div class="form-group" style="margin:0;flex:1;min-width:200px;">
+    <label>Search Scheme</label>
+    <input type="text" name="search" value="{{ search }}" class="form-control" placeholder="Scheme name or code...">
+  </div>
+  <div class="form-group" style="margin:0;">
+    <label>Department</label>
+    <select name="department_id" class="form-control">
+      <option value="">All Departments</option>
+      {% for d in departments %}
+        <option value="{{ d.id }}" {% if selected_dept == (d.id | string) %}selected{% endif %}>{{ d.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <button type="submit" class="btn btn-primary">Apply</button>
+</form>
+
+<div class="card">
   <div class="table-wrap">
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
           <th>Code</th>
-          <th>Scheme Name</th>
+          <th>Scheme</th>
           <th>Department</th>
-          <th>Launch Year</th>
           <th>Projects</th>
-          <th>Total Allocated</th>
-          <th>Total Released</th>
-          <th>Total Expenditure</th>
+          <th>Sanctioned</th>
+          <th>Released</th>
+          <th>Expenditure</th>
         </tr>
       </thead>
       <tbody>
         {% for s in schemes %}
         <tr>
           <td class="mono">{{ s.code }}</td>
-          <td>
-            <strong>{{ s.name }}</strong>
-            <div style="font-size:0.82rem; color:var(--muted);">{{ s.objective }}</div>
-          </td>
+          <td><strong>{{ s.name }}</strong><div class="text-muted" style="font-size:12px;">{{ s.objective }}</div></td>
           <td>{{ s.department_name }}</td>
-          <td class="num">{{ s.launch_year or '—' }}</td>
-          <td class="num"><a href="{{ url_for('public.projects', scheme_id=s.id) }}">{{ s.project_count }}</a></td>
-          <td class="num">{{ s.total_allocated|inr }}</td>
-          <td class="num">{{ s.total_released|inr }}</td>
-          <td class="num">{{ s.total_expenditure|inr }}</td>
+          <td class="mono">{{ s.project_count }}</td>
+          <td class="mono">{{ s.total_sanctioned_paise | paise }}</td>
+          <td class="mono">{{ s.total_released_paise | paise }}</td>
+          <td class="mono">{{ s.total_expenditure_paise | paise }}</td>
         </tr>
         {% endfor %}
       </tbody>

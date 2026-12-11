@@ -1,109 +1,127 @@
 import math
-from flask import Blueprint, abort, render_template, request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from config import Config
-from database.db import get_db
+from routes.deps import get_request_context, render
 from services.ml_service import predict_fund_utilisation, predict_project_delays
 from services.project_service import (
     get_financial_transparency_data,
-    get_geographical_hierarchy_summary,
     get_public_project_detail,
     get_public_summary_stats,
     list_public_projects,
 )
+from services.report_service import get_executive_metrics
 
-public_bp = Blueprint("public", __name__)
+router = APIRouter()
 
 
-@public_bp.route("/")
-def home():
-    db = get_db()
+@router.get("/")
+def home(request: Request, ctx: dict = Depends(get_request_context)):
+    db = ctx["db"]
     stats = get_public_summary_stats(db)
+    metrics = get_executive_metrics(db)
     recent_projects, _ = list_public_projects(db, sort="updated_desc", page=1, per_page=6)
     announcements = db.execute(
         "SELECT * FROM announcements WHERE is_active = 1 ORDER BY created_at DESC LIMIT 4"
     ).fetchall()
-    return render_template(
+    return render(
+        request,
         "public/home.html",
-        stats=stats,
-        recent_projects=recent_projects,
-        announcements=announcements,
-    )
-
-
-@public_bp.route("/about")
-def about():
-    return render_template("public/about.html")
-
-
-@public_bp.route("/projects")
-def projects():
-    db = get_db()
-    search = request.args.get("search", "")
-    state_id = request.args.get("state_id", "")
-    department_id = request.args.get("department_id", "")
-    scheme_id = request.args.get("scheme_id", "")
-    status = request.args.get("status", "")
-    origin = request.args.get("origin", "")
-    sort = request.args.get("sort", "updated_desc")
-    page = max(1, int(request.args.get("page", 1) or 1))
-    per_page = Config.ITEMS_PER_PAGE
-
-    rows, total = list_public_projects(
-        db, search=search, state_id=state_id or None,
-        department_id=department_id or None, scheme_id=scheme_id or None,
-        status=status, origin=origin, sort=sort, page=page, per_page=per_page,
-    )
-    total_pages = max(1, math.ceil(total / per_page))
-
-    states = db.execute("SELECT id, name FROM locations WHERE level = 'State/UT' ORDER BY name").fetchall()
-    departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
-    schemes = db.execute("SELECT id, name FROM schemes WHERE is_published = 1 ORDER BY name").fetchall()
-
-    return render_template(
-        "public/projects.html",
-        projects=rows,
-        total=total,
-        page=page,
-        total_pages=total_pages,
-        states=states,
-        departments=departments,
-        schemes=schemes,
-        filters={
-            "search": search, "state_id": state_id, "department_id": department_id,
-            "scheme_id": scheme_id, "status": status, "origin": origin, "sort": sort,
+        ctx,
+        {
+            "stats": stats,
+            "metrics": metrics,
+            "recent_projects": recent_projects,
+            "announcements": announcements,
         },
     )
 
 
-@public_bp.route("/projects/<int:project_id>")
-def project_detail(project_id):
-    db = get_db()
+@router.get("/projects")
+def public_projects(
+    request: Request,
+    search: str = "",
+    state_id: str = "",
+    department_id: str = "",
+    scheme_id: str = "",
+    status: str = "",
+    sort: str = "updated_desc",
+    page: int = Query(1, ge=1),
+    ctx: dict = Depends(get_request_context),
+):
+    db = ctx["db"]
+    rows, total = list_public_projects(
+        db,
+        search=search,
+        state_id=state_id or None,
+        department_id=department_id or None,
+        scheme_id=scheme_id or None,
+        status=status,
+        sort=sort,
+        page=page,
+        per_page=Config.ITEMS_PER_PAGE,
+    )
+    total_pages = max(1, math.ceil(total / Config.ITEMS_PER_PAGE))
+    states = db.execute("SELECT id, name FROM locations WHERE level = 'State/UT' ORDER BY name").fetchall()
+    departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
+    schemes = db.execute("SELECT id, name FROM schemes WHERE is_published = 1 ORDER BY name").fetchall()
+    return render(
+        request,
+        "public/projects.html",
+        ctx,
+        {
+            "projects": rows,
+            "total": total,
+            "page": page,
+            "total_pages": total_pages,
+            "states": states,
+            "departments": departments,
+            "schemes": schemes,
+            "filters": {
+                "search": search,
+                "state_id": state_id,
+                "department_id": department_id,
+                "scheme_id": scheme_id,
+                "status": status,
+                "sort": sort,
+            },
+        },
+    )
+
+
+@router.get("/projects/{project_id}")
+def public_project_detail(request: Request, project_id: int, ctx: dict = Depends(get_request_context)):
+    db = ctx["db"]
     data = get_public_project_detail(db, project_id)
     if not data:
-        abort(404)
-    return render_template("public/project_detail.html", **data)
+        raise HTTPException(status_code=404, detail="Project not found.")
+    # Public view explicitly omits private documents and unverified internal accusations
+    return render(request, "public/project_detail.html", ctx, data)
 
 
-@public_bp.route("/schemes")
-def schemes():
-    db = get_db()
-    department_id = request.args.get("department_id", "")
-    search = request.args.get("search", "").strip()
+@router.get("/schemes")
+def public_schemes(
+    request: Request,
+    department_id: str = "",
+    search: str = "",
+    ctx: dict = Depends(get_request_context),
+):
+    db = ctx["db"]
     where = ["s.is_published = 1"]
     params = []
     if department_id:
         where.append("s.department_id = ?")
         params.append(int(department_id))
-    if search:
+    if search.strip():
+        q = f"%{search.strip()}%"
         where.append("(s.name LIKE ? OR s.code LIKE ? OR s.description LIKE ?)")
-        params.extend([f"%{search}%", f"%{search}%", f"%{search}%"])
+        params.extend([q, q, q])
 
     scheme_rows = db.execute(
         f"""SELECT s.*, d.name AS department_name,
                    COUNT(DISTINCT p.id) AS project_count,
-                   COALESCE(SUM(f.allocated_amount), 0) AS total_allocated,
-                   COALESCE(SUM(f.released_amount), 0) AS total_released,
-                   COALESCE(SUM(f.expenditure_amount), 0) AS total_expenditure
+                   COALESCE(SUM(f.sanctioned_paise), 0) AS total_sanctioned_paise,
+                   COALESCE(SUM(f.released_paise), 0) AS total_released_paise,
+                   COALESCE(SUM(f.expenditure_paise), 0) AS total_expenditure_paise
             FROM schemes s
             JOIN departments d ON d.id = s.department_id
             LEFT JOIN projects p ON p.scheme_id = s.id AND p.is_published = 1
@@ -114,103 +132,71 @@ def schemes():
         params,
     ).fetchall()
     departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
-    return render_template(
+    return render(
+        request,
         "public/schemes.html",
-        schemes=scheme_rows,
-        departments=departments,
-        selected_dept=department_id,
-        search=search,
-    )
-
-
-@public_bp.route("/financials")
-def financials():
-    db = get_db()
-    fy = request.args.get("financial_year", "")
-    dept_id = request.args.get("department_id", "")
-    scheme_id = request.args.get("scheme_id", "")
-    state_id = request.args.get("state_id", "")
-
-    records, by_year = get_financial_transparency_data(
-        db, financial_year=fy, department_id=dept_id or None,
-        scheme_id=scheme_id or None, state_id=state_id or None,
-    )
-    utilisation_pred = predict_fund_utilisation(db, scheme_id=int(scheme_id) if scheme_id else None)
-    delay_pred = predict_project_delays(db)
-
-    years = [r["financial_year"] for r in db.execute(
-        "SELECT DISTINCT financial_year FROM financial_records WHERE is_published = 1 ORDER BY financial_year DESC"
-    ).fetchall()]
-    departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
-    schemes = db.execute("SELECT id, name FROM schemes WHERE is_published = 1 ORDER BY name").fetchall()
-    states = db.execute("SELECT id, name FROM locations WHERE level = 'State/UT' ORDER BY name").fetchall()
-
-    return render_template(
-        "public/financials.html",
-        records=records,
-        by_year=[dict(r) for r in by_year],
-        utilisation_pred=utilisation_pred,
-        delay_pred=delay_pred,
-        years=years,
-        departments=departments,
-        schemes=schemes,
-        states=states,
-        filters={"financial_year": fy, "department_id": dept_id, "scheme_id": scheme_id, "state_id": state_id},
-    )
-
-
-@public_bp.route("/geographical")
-def geographical():
-    db = get_db()
-    state_id = request.args.get("state_id", "") or None
-    district_id = request.args.get("district_id", "") or None
-    block_city_id = request.args.get("block_city_id", "") or None
-    local_body_id = request.args.get("local_body_id", "") or None
-    department_id = request.args.get("department_id", "") or None
-    scheme_id = request.args.get("scheme_id", "") or None
-
-    state_summary, projects = get_geographical_hierarchy_summary(
-        db, state_id, district_id, block_city_id, local_body_id, department_id, scheme_id
-    )
-    states = db.execute("SELECT id, name FROM locations WHERE level = 'State/UT' ORDER BY name").fetchall()
-    districts = db.execute(
-        "SELECT id, name FROM locations WHERE level = 'District' AND parent_id = ? ORDER BY name",
-        (state_id,),
-    ).fetchall() if state_id else []
-    blocks = db.execute(
-        "SELECT id, name FROM locations WHERE level = 'Block/City' AND parent_id = ? ORDER BY name",
-        (district_id,),
-    ).fetchall() if district_id else []
-    local_bodies = db.execute(
-        "SELECT id, name FROM locations WHERE level = 'Municipality/Panchayat' AND parent_id = ? ORDER BY name",
-        (block_city_id,),
-    ).fetchall() if block_city_id else []
-    departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
-    schemes = db.execute("SELECT id, name FROM schemes WHERE is_published = 1 ORDER BY name").fetchall()
-
-    return render_template(
-        "public/geographical.html",
-        state_summary=[dict(r) for r in state_summary],
-        projects=projects,
-        states=states,
-        districts=districts,
-        blocks=blocks,
-        local_bodies=local_bodies,
-        departments=departments,
-        schemes=schemes,
-        filters={
-            "state_id": state_id or "", "district_id": district_id or "",
-            "block_city_id": block_city_id or "", "local_body_id": local_body_id or "",
-            "department_id": department_id or "", "scheme_id": scheme_id or "",
+        ctx,
+        {
+            "schemes": scheme_rows,
+            "departments": departments,
+            "selected_dept": department_id,
+            "search": search,
         },
     )
 
 
-@public_bp.route("/terms")
-def terms():
-    return render_template("public/terms.html")
+@router.get("/financials")
+def public_financials(
+    request: Request,
+    financial_year: str = "",
+    department_id: str = "",
+    scheme_id: str = "",
+    ctx: dict = Depends(get_request_context),
+):
+    db = ctx["db"]
+    metrics = get_executive_metrics(
+        db,
+        financial_year=financial_year,
+        department_id=int(department_id) if department_id else None,
+        scheme_id=int(scheme_id) if scheme_id else None,
+    )
+    records, by_year = get_financial_transparency_data(
+        db,
+        financial_year=financial_year,
+        department_id=department_id or None,
+        scheme_id=scheme_id or None,
+    )
+    utilisation_pred = predict_fund_utilisation(db, scheme_id=int(scheme_id) if scheme_id else None)
+    delay_pred = predict_project_delays(db)
+    years = [
+        r["financial_year"]
+        for r in db.execute("SELECT DISTINCT financial_year FROM financial_records WHERE is_published = 1 ORDER BY financial_year DESC").fetchall()
+    ]
+    departments = db.execute("SELECT id, name FROM departments ORDER BY name").fetchall()
+    schemes = db.execute("SELECT id, name FROM schemes WHERE is_published = 1 ORDER BY name").fetchall()
+
+    return render(
+        request,
+        "public/financials.html",
+        ctx,
+        {
+            "metrics": metrics,
+            "records": records,
+            "by_year": by_year,
+            "utilisation_pred": utilisation_pred,
+            "delay_pred": delay_pred,
+            "years": years,
+            "departments": departments,
+            "schemes": schemes,
+            "filters": {
+                "financial_year": financial_year,
+                "department_id": department_id,
+                "scheme_id": scheme_id,
+            },
+        },
+    )
 
 
-@public_bp.route("/privacy")
-def privacy():
-    return render_template("public/privacy.html")
+@router.get("/about")
+def about(request: Request, ctx: dict = Depends(get_request_context)):
+    return render(request, "public/about.html", ctx)

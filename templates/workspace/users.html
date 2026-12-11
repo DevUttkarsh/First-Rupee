@@ -1,0 +1,48 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Users &amp; Roles — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Users &amp; Roles{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">User Accounts &amp; Role-Based Access Control</h1>
+    <p class="page-desc">Manage Officer (`User`), `Auditor`, and `Admin` roles and account activation status.</p>
+  </div>
+</div>
+
+<div class="card">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>Full Name</th><th>Username</th><th>Email</th><th>Role</th><th>Status</th><th>Assign Role</th><th>Activation</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td class="mono">#{{ u.id }}</td>
+          <td><strong>{{ u.full_name }}</strong></td>
+          <td class="mono">@{{ u.username }}</td>
+          <td class="mono">{{ u.email }}</td>
+          <td><span class="badge {% if u.role == 'Admin' %}badge-critical{% elif u.role == 'Auditor' %}badge-info{% else %}badge-neutral{% endif %}">{{ u.role }}</span></td>
+          <td><span class="badge {% if u.is_active %}badge-success{% else %}badge-danger{% endif %}">{{ 'Active' if u.is_active else 'Disabled' }}</span></td>
+          <td>
+            <form method="post" action="/users/{{ u.id }}/role" style="display:flex;gap:6px;margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <select name="role" class="form-control" style="padding:4px 6px;font-size:12px;">
+                {% for r in ['User', 'Auditor', 'Admin'] %}
+                  <option value="{{ r }}" {% if u.role == r %}selected{% endif %}>{{ r }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="btn btn-sm">Update</button>
+            </form>
+          </td>
+          <td>
+            <form method="post" action="/users/{{ u.id }}/toggle" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button type="submit" class="btn btn-sm {% if u.is_active %}btn-danger{% endif %}">{{ 'Disable' if u.is_active else 'Enable' }}</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

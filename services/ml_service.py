@@ -1,16 +1,17 @@
 """
-Custom Machine Learning Module for FIRST-RUPEE.
-Implemented purely in Python using the standard library (math, statistics, random).
-No external ML frameworks (no scikit-learn, TensorFlow, or PyTorch).
+Custom Machine Learning Module for FIRST RUPEE.
+Pure Python standard library (math, statistics, random, collections).
+No external paid AI APIs or heavy ML frameworks required.
 
-Important: An anomaly is an indication that information needs further examination.
-It is NOT proof of corruption, fraud, or wrongdoing.
+Important: Statistical and ML outputs are risk indicators requiring human verification.
+They are NOT proof of fraud or corruption.
 """
 
 import json
 import math
 import random
 import statistics
+from collections import defaultdict
 
 
 # ---------------------------------------------------------------------------
@@ -60,11 +61,10 @@ def iqr_check(population: list[float], value: float) -> dict:
 
 
 # ---------------------------------------------------------------------------
-# 2. Custom Isolation Forest (Pure Python)
+# 2. Custom Isolation Forest (Pure Python, Fixed Seed)
 # ---------------------------------------------------------------------------
 
 def _c_factor(n: int) -> float:
-    """Average path length of unsuccessful search in a Binary Search Tree."""
     if n <= 1:
         return 0.0
     if n == 2:
@@ -120,7 +120,7 @@ def _path_length(point: list[float], node: _IsolationNode, depth: int) -> float:
 class CustomIsolationForest:
     """Pure-Python Isolation Forest for multi-dimensional financial anomaly scoring."""
 
-    def __init__(self, n_trees: int = 50, sample_size: int = 64, seed: int = 42):
+    def __init__(self, n_trees: int = 60, sample_size: int = 64, seed: int = 42):
         self.n_trees = n_trees
         self.sample_size = sample_size
         self.rng = random.Random(seed)
@@ -150,14 +150,120 @@ class CustomIsolationForest:
 
 
 # ---------------------------------------------------------------------------
-# 3. Submission & Financial Anomaly Analysis
+# 3. Peer-Group Transaction ML & Statistical Scoring
+# ---------------------------------------------------------------------------
+
+def score_transactions_ml(tx_rows: list[dict], project_stats: dict[int, dict]) -> dict[int, dict]:
+    """
+    Analyse financial transactions in peer groups (by department_id + expenditure_category,
+    falling back to department_id, then global) using Z-score, IQR, and Custom Isolation Forest.
+    Returns {tx_pk: {ml_points, z_res, iqr_res, iso_score, peer_group, peer_count, reasons}}.
+    """
+    if not tx_rows:
+        return {}
+
+    peer_amounts: dict[tuple, list[float]] = defaultdict(list)
+    dept_amounts: dict[int, list[float]] = defaultdict(list)
+    vendor_counts: dict[int, int] = defaultdict(int)
+    global_amounts: list[float] = []
+
+    for r in tx_rows:
+        amt_inr = float(r["paid_amount_paise"]) / 100.0
+        peer_amounts[(r["department_id"], r["expenditure_category"])].append(amt_inr)
+        dept_amounts[r["department_id"]].append(amt_inr)
+        vendor_counts[r["vendor_id"]] += 1
+        global_amounts.append(amt_inr)
+
+    # Feature vectors for Custom Isolation Forest:
+    # [log_paid_inr, paid_to_invoice_ratio, vendor_freq, proj_util_ratio, proj_progress_gap]
+    feature_vectors: list[list[float]] = []
+    tx_pks: list[int] = []
+    for r in tx_rows:
+        paid = max(0.0, float(r["paid_amount_paise"]) / 100.0)
+        inv = max(1.0, float(r["invoice_amount_paise"]) / 100.0)
+        pinfo = project_stats.get(r["project_id"], {})
+        rel_paise = max(1.0, float(pinfo.get("released_paise", 0)))
+        exp_paise = float(pinfo.get("expenditure_paise", 0))
+        util_ratio = min(exp_paise / rel_paise, 5.0)
+        prog = float(pinfo.get("progress_percent", 0.0)) / 100.0
+        spend_prog_gap = max(0.0, util_ratio - prog)
+        vec = [
+            math.log1p(paid),
+            min(paid / inv, 5.0),
+            float(vendor_counts[r["vendor_id"]]),
+            util_ratio,
+            spend_prog_gap,
+        ]
+        feature_vectors.append(vec)
+        tx_pks.append(r["id"])
+
+    iso = CustomIsolationForest(n_trees=60, sample_size=min(64, max(8, len(feature_vectors))), seed=42)
+    iso.fit(feature_vectors)
+
+    results: dict[int, dict] = {}
+    for idx, r in enumerate(tx_rows):
+        tx_id = r["id"]
+        amt_inr = float(r["paid_amount_paise"]) / 100.0
+
+        # Choose peer group with >= 4 observations
+        pg = peer_amounts[(r["department_id"], r["expenditure_category"])]
+        pg_label = f"Dept #{r['department_id']} / {r['expenditure_category']}"
+        if len(pg) < 4:
+            pg = dept_amounts[r["department_id"]]
+            pg_label = f"Dept #{r['department_id']} (all categories)"
+        if len(pg) < 4:
+            pg = global_amounts
+            pg_label = "Global ledger"
+
+        z_res = z_score_check(pg, amt_inr, threshold=2.3)
+        iqr_res = iqr_check(pg, amt_inr)
+        iso_score = iso.score(feature_vectors[idx]) if len(feature_vectors) >= 6 else 0.5
+
+        ml_points = 0
+        reasons = []
+        methods = []
+
+        if z_res.get("applicable") and z_res.get("is_anomaly") and z_res["z_score"] > 0:
+            ml_points += 10
+            methods.append("Z-Score")
+            reasons.append(
+                f"Payment ₹{amt_inr:,.2f} has Z-score {z_res['z_score']} vs peer group '{pg_label}' (mean ₹{z_res['mean']:,.2f})."
+            )
+
+        if iqr_res.get("applicable") and iqr_res.get("is_anomaly") and amt_inr > iqr_res["upper_bound"]:
+            ml_points += 7
+            methods.append("IQR")
+            reasons.append(
+                f"Payment exceeds IQR upper bound ₹{iqr_res['upper_bound']:,.2f} in peer group '{pg_label}'."
+            )
+
+        if len(feature_vectors) >= 6 and iso_score >= 0.63:
+            pts = 15 if iso_score >= 0.72 else 10
+            ml_points += pts
+            methods.append("Isolation Forest")
+            reasons.append(
+                f"Custom Isolation Forest score {iso_score:.3f} (>= 0.63) across [Amount, Invoice Ratio, Vendor Freq, Utilisation, Progress Gap]."
+            )
+
+        results[tx_id] = {
+            "ml_points": min(25, ml_points),
+            "z_res": z_res,
+            "iqr_res": iqr_res,
+            "iso_score": iso_score,
+            "peer_group": pg_label,
+            "peer_count": len(pg),
+            "methods": methods,
+            "reasons": reasons,
+        }
+
+    return results
+
+
+# ---------------------------------------------------------------------------
+# 4. Submission Anomaly Analysis (Retained for backwards compatibility)
 # ---------------------------------------------------------------------------
 
 def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
-    """
-    Run Z-score, IQR, and Custom Isolation Forest checks on a User submission
-    compared against compatible published financial records.
-    """
     alerts = []
     rows = db.execute(
         """SELECT allocated_amount, sanctioned_amount, released_amount, expenditure_amount
@@ -170,7 +276,6 @@ def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
     alloc = submission.get("allocated_amount")
     sanc = submission.get("sanctioned_amount")
 
-    # Check 1: Expenditure vs Released ratio
     if exp is not None and rel is not None and rel > 0:
         ratio = exp / rel
         if ratio > 1.05:
@@ -178,10 +283,10 @@ def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
                 "algorithm": "Financial Ratio Rule + Statistical Check",
                 "anomaly_category": "Expenditure Exceeds Released Funds",
                 "severity": "High",
-                "detection_reason": f"Expenditure-to-released ratio is {ratio:.2f} (exceeds 1.05), indicating reported spending exceeds released funds for the period.",
+                "detection_reason": f"Expenditure-to-released ratio is {ratio:.2f} (exceeds 1.05).",
                 "supporting_values": json.dumps({"released": rel, "expenditure": exp, "ratio": round(ratio, 3)}),
                 "input_summary": f"Released=₹{rel:,.2f}, Expenditure=₹{exp:,.2f}",
-                "limitations": "Does not account for prior-period carry-forward balances if not separately recorded. Requires human review.",
+                "limitations": "Does not account for prior-period carry-forward balances if not separately recorded.",
             })
 
     if len(rows) >= 4 and exp is not None:
@@ -192,10 +297,10 @@ def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
                 "algorithm": "Custom Z-Score Detector",
                 "anomaly_category": "Unusual Expenditure Magnitude",
                 "severity": "Medium",
-                "detection_reason": f"Submitted expenditure (₹{exp:,.2f}) has Z-score {z_res['z_score']} relative to published records (mean ₹{z_res['mean']:,.2f}).",
+                "detection_reason": f"Submitted expenditure (₹{exp:,.2f}) has Z-score {z_res['z_score']} relative to records.",
                 "supporting_values": json.dumps(z_res),
-                "input_summary": f"Compared against {len(exp_pop)} published financial records.",
-                "limitations": "Large infrastructure projects naturally have higher expenditure than smaller schemes; Z-score is scale-sensitive.",
+                "input_summary": f"Compared against {len(exp_pop)} records.",
+                "limitations": "Z-score is scale-sensitive across heterogeneous project sizes.",
             })
 
         iqr_res = iqr_check(exp_pop, float(exp))
@@ -204,13 +309,12 @@ def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
                 "algorithm": "Custom Interquartile Range (IQR) Detector",
                 "anomaly_category": "Expenditure Outside IQR Bounds",
                 "severity": "Medium",
-                "detection_reason": f"Submitted expenditure (₹{exp:,.2f}) falls outside [₹{iqr_res['lower_bound']:,.2f}, ₹{iqr_res['upper_bound']:,.2f}].",
+                "detection_reason": f"Submitted expenditure falls outside [₹{iqr_res['lower_bound']:,.2f}, ₹{iqr_res['upper_bound']:,.2f}].",
                 "supporting_values": json.dumps(iqr_res),
-                "input_summary": f"Compared against {len(exp_pop)} published financial records.",
-                "limitations": "IQR flags statistical outliers regardless of project scale or department type.",
+                "input_summary": f"Compared against {len(exp_pop)} records.",
+                "limitations": "IQR flags statistical outliers regardless of department type.",
             })
 
-    # Check 2: Custom Isolation Forest on multi-dimensional financial vector
     if len(rows) >= 6 and all(v is not None for v in (alloc, sanc, rel, exp)):
         X = []
         for r in rows:
@@ -230,17 +334,16 @@ def analyse_submission_anomalies(db, submission: dict) -> list[dict]:
                 "algorithm": "Custom Isolation Forest (Pure Python)",
                 "anomaly_category": "Multi-Dimensional Financial Pattern Outlier",
                 "severity": "High" if score >= 0.72 else "Medium",
-                "detection_reason": f"Isolation Forest anomaly score {score} (>= 0.62 threshold) across [Allocated, Sanctioned, Released, Expenditure, Utilisation Ratio].",
+                "detection_reason": f"Isolation Forest anomaly score {score} (>= 0.62).",
                 "supporting_values": json.dumps({"isolation_score": score, "utilisation_ratio": round(u_sub, 3)}),
-                "input_summary": f"Trained on {len(X)} compatible financial records.",
-                "limitations": "Isolation Forest identifies unusual combinations, not wrongdoing. Small sample size may increase sensitivity.",
+                "input_summary": f"Trained on {len(X)} records.",
+                "limitations": "Small sample size may increase sensitivity.",
             })
 
     return alerts
 
 
 def save_ml_alerts(db, target_type: str, target_id: int, alerts: list[dict]):
-    """Save ML alerts for a target record."""
     db.execute(
         "DELETE FROM ml_alerts WHERE target_type = ? AND target_id = ? AND review_status = 'Pending Review'",
         (target_type, target_id),
@@ -267,7 +370,7 @@ def save_ml_alerts(db, target_type: str, target_id: int, alerts: list[dict]):
 
 
 # ---------------------------------------------------------------------------
-# 4. Custom Random Forest for Project Delay Prediction (Pure Python)
+# 5. Custom Random Forest for Project Delay Prediction (Pure Python)
 # ---------------------------------------------------------------------------
 
 class _DTNode:
@@ -347,11 +450,6 @@ def _predict_dt(node: _DTNode, row: list[float]) -> float:
 
 
 def predict_project_delays(db) -> dict:
-    """
-    Train a custom Random Forest on historical Completed (0) vs Delayed (1) projects
-    and estimate delay risk for active 'In Progress' / 'Planned' projects.
-    If insufficient training data (< 8 labeled records or single class), refuses to fabricate a model.
-    """
     rows = db.execute(
         """SELECT p.id, p.project_code, p.name, p.status, p.progress_percent,
                   p.start_date, p.expected_completion_date,
@@ -386,20 +484,15 @@ def predict_project_delays(db) -> dict:
         return {
             "available": False,
             "algorithm": "Custom Random Forest Classifier (Pure Python)",
-            "message": (
-                f"Delay prediction is currently unavailable due to insufficient historical training data "
-                f"(found {len(train_X)} labeled historical records across {len(set(train_y))} outcome class(es); "
-                f"at least 8 records covering both Completed and Delayed outcomes are required)."
-            ),
+            "message": f"Delay prediction unavailable (need >= 8 labeled historical records across Completed and Delayed; found {len(train_X)}).",
             "predictions": [],
             "limitations": "Model will not be fabricated without sufficient labeled historical outcomes.",
         }
 
     rng = random.Random(42)
-    n_trees = 15
     trees = []
     n = len(train_X)
-    for _ in range(n_trees):
+    for _ in range(15):
         idxs = [rng.randrange(n) for _ in range(n)]
         trees.append(_build_dt([train_X[i] for i in idxs], [train_y[i] for i in idxs], 0, 4, rng))
 
@@ -421,29 +514,16 @@ def predict_project_delays(db) -> dict:
     predictions.sort(key=lambda x: x["estimated_delay_probability"], reverse=True)
     return {
         "available": True,
-        "algorithm": "Custom Random Forest Classifier (15 Decision Trees, Gini Impurity, Pure Python)",
+        "algorithm": "Custom Random Forest Classifier (15 Decision Trees, Pure Python, Experimental)",
         "training_records": len(train_X),
         "delayed_count": sum(train_y),
         "completed_count": len(train_y) - sum(train_y),
         "predictions": predictions,
-        "limitations": (
-            "Estimates are derived from historical progress and financial ratios only. "
-            "External factors (monsoon, land acquisition, regulatory clearances) are not modeled. "
-            "Not an official schedule forecast."
-        ),
+        "limitations": "Experimental prototype estimate from financial & progress ratios only.",
     }
 
 
-# ---------------------------------------------------------------------------
-# 5. Custom Linear Regression for Fund Utilisation Prediction (Pure Python)
-# ---------------------------------------------------------------------------
-
 def predict_fund_utilisation(db, scheme_id=None) -> dict:
-    """
-    Fit a custom Ordinary Least Squares (OLS) Linear Regression model over
-    compatible historical financial years (where both released & expenditure > 0)
-    to estimate fund utilisation trends.
-    """
     query = """
         SELECT financial_year,
                SUM(released_amount) AS total_rel,
@@ -477,28 +557,20 @@ def predict_fund_utilisation(db, scheme_id=None) -> dict:
         return {
             "available": False,
             "algorithm": "Custom OLS Linear Regression (Pure Python)",
-            "message": (
-                f"Fund utilisation trend prediction is unavailable due to insufficient compatible "
-                f"multi-year financial records (found {len(historical)} year(s); need >= 3)."
-            ),
+            "message": f"Fund utilisation trend prediction unavailable (found {len(historical)} year(s); need >= 3).",
             "historical": historical,
             "estimates": [],
-            "limitations": "Insufficient historical periods to fit a reliable linear trend.",
+            "limitations": "Insufficient historical periods.",
         }
 
     xs = [float(i) for i in range(len(historical))]
     ys = [h["utilisation_pct"] for h in historical]
     x_mean = statistics.mean(xs)
     y_mean = statistics.mean(ys)
-
     denom = sum((x - x_mean) ** 2 for x in xs)
-    if denom == 0:
-        slope = 0.0
-    else:
-        slope = sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys)) / denom
+    slope = (sum((x - x_mean) * (y - y_mean) for x, y in zip(xs, ys)) / denom) if denom else 0.0
     intercept = y_mean - slope * x_mean
 
-    # R-squared
     ss_tot = sum((y - y_mean) ** 2 for y in ys)
     ss_res = sum((y - (slope * x + intercept)) ** 2 for x, y in zip(xs, ys))
     r_squared = round(1.0 - (ss_res / ss_tot), 3) if ss_tot > 0 else 1.0
@@ -517,19 +589,16 @@ def predict_fund_utilisation(db, scheme_id=None) -> dict:
         estimates.append({
             "financial_year": fy_label,
             "estimated_utilisation_pct": pred_pct,
-            "label": "Estimate (Not Official Financial Figure)",
+            "label": "Experimental Statistical Estimate (Not Official Figure)",
         })
 
     return {
         "available": True,
-        "algorithm": "Custom Ordinary Least Squares (OLS) Linear Regression (Pure Python)",
+        "algorithm": "Custom OLS Linear Regression (Pure Python, Experimental)",
         "historical": historical,
         "estimates": estimates,
         "slope_per_year": round(slope, 3),
         "r_squared": r_squared,
         "prediction_period": f"{estimates[0]['financial_year']} to {estimates[-1]['financial_year']}",
-        "limitations": (
-            "Linear trend estimates assume historical utilisation patterns continue and are capped at [0%, 100%]. "
-            "These are statistical estimates only — NOT official government budget or expenditure figures."
-        ),
+        "limitations": "Experimental statistical linear trend capped at [0%, 100%]; not official budget projections.",
     }

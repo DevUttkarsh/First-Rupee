@@ -1,54 +1,43 @@
-{% extends "base.html" %}
-{% block title %}Register User Account — FIRST-RUPEE{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}Register Officer Account — FIRST RUPEE{% endblock %}
 {% block content %}
-<div class="card" style="max-width:520px; margin:20px auto;">
-  <div class="card-header">
-    <h1 class="card-title" style="font-size:1.4rem;">User Registration</h1>
-  </div>
-  <p style="color:var(--muted); font-size:0.9rem; margin-top:0;">
-    Create a User account to submit project information, upload supporting documents, and track verification status.
-  </p>
+<div style="max-width:460px;margin:24px auto;">
+  <div class="card">
+    <div class="card-body" style="padding:26px;">
+      <h1 style="font-size:18px;margin:0 0 4px;">Create Financial Officer Account</h1>
+      <p class="text-muted" style="font-size:12.5px;margin:0 0 16px;">Self-registration creates an authenticated Officer/User workspace account.</p>
 
-  <form method="post" action="{{ url_for('auth.register') }}">
-    <div class="form-group">
-      <label for="full_name">Full Name</label>
-      <input type="text" id="full_name" name="full_name" value="{{ full_name }}" required minlength="2">
-    </div>
-    <div class="form-group">
-      <label for="email">Email Address</label>
-      <input type="email" id="email" name="email" value="{{ email }}" required>
-    </div>
-    <div class="form-group">
-      <label for="username">Username</label>
-      <input type="text" id="username" name="username" value="{{ username }}" required pattern="[a-zA-Z0-9_.\-]{3,30}">
-      <span class="field-hint">3–30 characters: letters, numbers, underscores, dots, or hyphens.</span>
-    </div>
-    <div class="form-group">
-      <label for="reg_password">Password</label>
-      <div class="password-wrap">
-        <input type="password" id="reg_password" name="password" required minlength="8">
-        <button type="button" class="toggle-pw" data-target="reg_password">Show</button>
-      </div>
-      <span class="field-hint">Minimum 8 characters. Stored using secure cryptographic hashing.</span>
-    </div>
-    <div class="form-group">
-      <label for="confirm_password">Confirm Password</label>
-      <div class="password-wrap">
-        <input type="password" id="confirm_password" name="confirm_password" required minlength="8">
-        <button type="button" class="toggle-pw" data-target="confirm_password">Show</button>
-      </div>
-    </div>
-    <div class="form-group">
-      <label style="display:flex; align-items:center; gap:8px; font-weight:400;">
-        <input type="checkbox" name="terms_accepted" required style="width:auto;">
-        I accept the <a href="{{ url_for('public.terms') }}" target="_blank">Terms of Service</a> and <a href="{{ url_for('public.privacy') }}" target="_blank">Privacy Policy</a>.
-      </label>
-    </div>
-    <button type="submit" class="btn btn-primary" style="width:100%;">Register</button>
-  </form>
+      {% if error %}<div class="alert-banner alert-danger">{{ error }}</div>{% endif %}
 
-  <div style="margin-top:14px; text-align:center; font-size:0.88rem;">
-    Already have an account? <a href="{{ url_for('auth.login') }}">Login here</a>
+      <form method="post" action="/register">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" name="full_name" value="{{ full_name }}" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" name="email" value="{{ email }}" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" name="username" value="{{ username }}" class="form-control" required>
+        </div>
+        <div class="form-group">
+          <label>Password (min 8 characters)</label>
+          <input type="password" name="password" class="form-control" required minlength="8">
+        </div>
+        <div class="form-group">
+          <label>Confirm Password</label>
+          <input type="password" name="confirm_password" class="form-control" required minlength="8">
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin:10px 0 14px;">
+          <input type="checkbox" name="terms_accepted" value="on" required>
+          I acknowledge this prototype uses synthetic data and AI flags require human verification.
+        </label>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Register Account</button>
+      </form>
+    </div>
   </div>
 </div>
 {% endblock %}

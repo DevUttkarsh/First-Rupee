@@ -1,0 +1,194 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Alert #{{ alert.id }} Investigation — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Alert #{{ alert.id }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <div class="text-muted mono" style="font-size:12px;">ALERT #{{ alert.id }} • {{ alert.transaction_id or alert.target_type }} • Detected {{ alert.detected_at }}</div>
+    <h1 class="page-title">{{ alert.anomaly_category }}</h1>
+    <p class="page-desc">Detection Method: {{ alert.detection_method }}</p>
+  </div>
+  <div class="page-actions">
+    <span class="badge badge-{{ alert.risk_level | lower }}" style="font-size:14px;padding:6px 12px;">{{ alert.risk_level }} Risk — {{ alert.risk_score }}/100</span>
+    <span class="badge badge-info" style="font-size:14px;padding:6px 12px;">Status: {{ alert.status }}</span>
+    <a href="/alerts" class="btn">Back to Alerts</a>
+  </div>
+</div>
+
+<div class="alert-banner alert-warning">
+  <span><strong>Mandatory Safeguard:</strong> AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span>
+</div>
+
+<!-- P1 Innovation: Financial Evidence Explorer (SVG Chain Diagram) -->
+<div class="card">
+  <div class="card-header">
+    <h2 class="card-title">Financial Evidence Explorer (End-to-End Traceability)</h2>
+    <span class="badge badge-neutral">Estimated Flagged Value: {{ alert.exposure_paise | paise }}</span>
+  </div>
+  <div class="card-body" style="overflow-x:auto;">
+    <svg viewBox="0 0 980 105" width="100%" height="100" role="img" aria-label="Financial Evidence Chain">
+      {% set nodes = [
+        ('Department', alert.department_code or 'DEPT', '#EFF6FF', '#2563EB'),
+        ('Scheme', alert.scheme_code or 'SCHEME', '#EFF6FF', '#2563EB'),
+        ('Project', alert.project_code or 'PROJECT', '#F0F9FF', '#0284C7'),
+        ('Vendor', (alert.vendor_name or 'Vendor')[:16], '#FFFBEB', '#D97706'),
+        ('Invoice', alert.invoice_number or 'Invoice', '#FFFBEB', '#D97706'),
+        ('Payment', alert.payment_reference or (alert.transaction_id or 'Staged'), '#FEF2F2', '#DC2626'),
+        ('Risk Alert', alert.risk_level ~ ' (' ~ alert.risk_score ~ ')', '#FEF2F2', '#DC2626')
+      ] %}
+      {% for title, sub, bg, stroke in nodes %}
+        {% set x = 8 + loop.index0 * 140 %}
+        <rect x="{{ x }}" y="16" width="122" height="68" rx="8" fill="{{ bg }}" stroke="{{ stroke }}" stroke-width="1.5"/>
+        <text x="{{ x + 61 }}" y="38" text-anchor="middle" font-size="10.5" font-weight="600" fill="#64748B">{{ title }}</text>
+        <text x="{{ x + 61 }}" y="60" text-anchor="middle" font-size="11.5" font-weight="700" fill="#0F172A">{{ sub }}</text>
+        {% if not loop.last %}
+          <line x1="{{ x + 122 }}" y1="50" x2="{{ x + 138 }}" y2="50" stroke="#94A3B8" stroke-width="1.5"/>
+          <polygon points="{{ x + 134 }},46 {{ x + 140 }},50 {{ x + 134 }},54" fill="#94A3B8"/>
+        {% endif %}
+      {% endfor %}
+    </svg>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Explainable Risk Score Breakdown (0–100)</h2></div>
+    <div class="card-body">
+      {% for label, val, maxv in [
+        ('Duplicate-Record Risk', alert.duplicate_score, 30),
+        ('ML & Statistical Anomaly', alert.ml_score, 25),
+        ('Budget & Expenditure Deviation', alert.budget_score, 20),
+        ('Vendor Concentration Risk', alert.vendor_score, 15),
+        ('Approval Irregularity', alert.approval_score, 10)
+      ] %}
+        {% set pct = ((val / maxv) * 100) | round(0) | int %}
+        <div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:4px;">
+            <span>{{ label }}</span>
+            <strong class="mono">{{ val }} / {{ maxv }}</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill {% if pct >= 70 %}danger{% endif %}" style="width:{{ pct }}%"></div></div>
+        </div>
+      {% endfor %}
+
+      <div style="border-top:1px solid var(--border);padding-top:10px;margin-top:12px;font-size:13px;">
+        <div><strong>Actual Value:</strong> <span class="mono">{{ alert.actual_value or 'N/A' }}</span></div>
+        <div><strong>Benchmark / Expected:</strong> <span class="mono">{{ alert.benchmark_value or 'N/A' }}</span></div>
+        <div style="margin-top:8px;"><strong>Human-Readable Reasons:</strong></div>
+        <ul style="margin:4px 0 0;padding-left:18px;">
+          {% for r in reasons %}<li>{{ r }}</li>{% endfor %}
+        </ul>
+        {% if matched_refs %}
+          <div style="margin-top:8px;"><strong>Matched References:</strong>
+            {% for m in matched_refs %}<span class="badge badge-neutral mono">{{ m }}</span> {% endfor %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- P1 Innovation: Deterministic Evidence-Based Audit Assistant -->
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Evidence-Based Audit Assistant</h2>
+      <span class="badge badge-info">Local Deterministic Synthesis</span>
+    </div>
+    <div class="card-body">
+      <div class="text-muted" style="font-size:11.5px;margin-bottom:8px;">{{ assistant_brief.engine_label }}</div>
+      <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:12px;">
+        <pre style="white-space:pre-wrap;font-family:var(--font-sans);font-size:13px;margin:0;line-height:1.55;">{{ assistant_brief.text }}</pre>
+      </div>
+      <div style="margin-top:12px;font-size:12.5px;">
+        <strong>Recommended Action:</strong> {{ alert.recommended_action }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Investigation Lifecycle Controls -->
+<div class="grid-3">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">1. Assign Investigator</h2></div>
+    <div class="card-body">
+      <form method="post" action="/alerts/{{ alert.id }}/assign">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label>Officer / Auditor</label>
+          <select name="assignee_id" class="form-control" required>
+            {% for inv in investigators %}
+              <option value="{{ inv.id }}" {% if alert.assigned_to == inv.id %}selected{% endif %}>{{ inv.full_name }} (@{{ inv.username }} — {{ inv.role }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Assignment Note (Optional)</label>
+          <input type="text" name="note" class="form-control" placeholder="e.g. Verify invoice & work order">
+        </div>
+        <button type="submit" class="btn btn-primary">Assign Case</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">2. Add Investigation Note</h2></div>
+    <div class="card-body">
+      <form method="post" action="/alerts/{{ alert.id }}/note">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label>Audit Findings / Verification Note</label>
+          <textarea name="note" rows="3" class="form-control" placeholder="Record voucher check, department clarification, or field status..." required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Save Note</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">3. Resolve or Dismiss Case</h2></div>
+    <div class="card-body">
+      <form method="post" action="/alerts/{{ alert.id }}/status">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label>Target Status</label>
+          <select name="new_status" class="form-control" required>
+            {% for st in ['Under Review', 'Resolved', 'Dismissed'] %}
+              <option value="{{ st }}" {% if alert.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Mandatory Resolution / Dismissal Reason</label>
+          <textarea name="reason" rows="2" class="form-control" placeholder="Required when resolving or dismissing (min 5 chars)..." required></textarea>
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;margin-bottom:10px;">
+          <input type="checkbox" name="is_false_positive" value="on" {% if alert.is_false_positive %}checked{% endif %}>
+          Mark as False Positive / Verified Legitimate
+        </label>
+        <button type="submit" class="btn btn-primary">Update Case Status</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header"><h2 class="card-title">Investigation History &amp; Notes Timeline</h2></div>
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead><tr><th>Timestamp</th><th>Officer</th><th>Action</th><th>Transition</th><th>Note / Reason</th></tr></thead>
+      <tbody>
+        {% for n in notes %}
+        <tr>
+          <td class="mono">{{ n.created_at }}</td>
+          <td class="mono">@{{ n.author_username or 'system' }}</td>
+          <td><span class="badge badge-neutral">{{ n.action_type }}</span></td>
+          <td class="mono">{{ n.previous_status }} → {{ n.new_status }}</td>
+          <td>{{ n.note }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" class="text-muted">No investigation actions recorded on this case yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

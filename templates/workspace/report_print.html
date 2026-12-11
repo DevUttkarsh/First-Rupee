@@ -1,0 +1,66 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Printable Audit Report — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Printable Audit Report{% endblock %}
+{% block content %}
+<div class="page-header no-print">
+  <div>
+    <h1 class="page-title">Printable Audit Report Preview</h1>
+    <p class="page-desc">Use your browser's Print → Save as PDF to export this formatted audit report.</p>
+  </div>
+  <div class="page-actions">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Print / Save as PDF</button>
+    <a href="/reports" class="btn">Back to Reports</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-body">
+    <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="/static/images/logo.svg" alt="FIRST RUPEE" width="38" height="38">
+        <div>
+          <h1 style="margin:0;font-size:20px;">FIRST RUPEE — Public Financial Audit Report</h1>
+          <div class="text-muted" style="font-size:12px;">Every Rupee Accounted For. • TECHKATHON 2026 Synthetic Dataset</div>
+        </div>
+      </div>
+      <div class="mono" style="font-size:12px;">
+        Scope: {{ analysis.batch.filename if analysis else 'Full Ledger' }}<br>
+        Prepared by: {{ current_user.username }}
+      </div>
+    </div>
+
+    <div class="alert-banner alert-warning">
+      <span><strong>DISCLAIMER:</strong> Synthetic demonstration data. AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span>
+    </div>
+
+    <h3>1. Executive Financial Position</h3>
+    <table class="data-table" style="margin-bottom:18px;">
+      <tbody>
+        <tr><th>Total Sanctioned</th><td class="mono">{{ metrics.total_sanctioned_paise | paise }}</td><th>Total Released</th><td class="mono">{{ metrics.total_released_paise | paise }}</td></tr>
+        <tr><th>Total Expenditure</th><td class="mono">{{ metrics.total_expenditure_paise | paise }}</td><th>Available Balance</th><td class="mono">{{ metrics.available_balance_paise | paise }}</td></tr>
+        <tr><th>Total Transactions</th><td class="mono">{{ metrics.total_transactions }}</td><th>Flagged Transactions</th><td class="mono">{{ metrics.flagged_transactions }}</td></tr>
+        <tr><th>High / Critical Alerts</th><td class="mono">{{ metrics.high_critical_alerts }}</td><th>Estimated Flagged Exposure</th><td class="mono">{{ metrics.potential_exposure_paise | paise }}</td></tr>
+      </tbody>
+    </table>
+
+    <h3>2. Top Flagged Risk Alerts (Up to 50)</h3>
+    <table class="data-table">
+      <thead><tr><th>ID</th><th>TX</th><th>Project</th><th>Vendor</th><th>Category</th><th>Score</th><th>Status</th><th>Exposure</th></tr></thead>
+      <tbody>
+        {% for a in alerts %}
+        <tr>
+          <td class="mono">#{{ a.id }}</td>
+          <td class="mono">{{ a.transaction_id or a.target_type }}</td>
+          <td class="mono">{{ a.project_code or '—' }}</td>
+          <td>{{ a.vendor_name or '—' }}</td>
+          <td>{{ a.anomaly_category }}</td>
+          <td class="mono">{{ a.risk_level }} ({{ a.risk_score }})</td>
+          <td>{{ a.status }}</td>
+          <td class="mono">{{ a.exposure_paise | paise }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,75 +1,76 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
-from flask import Flask, render_template
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+
 from config import Config
-from database.db import close_db, get_db, init_db
+from database.db import db_session, init_db
+from database.migrations import run_migrations
 from database.seed import seed_database
-from routes.admin_routes import admin_bp
-from routes.api_routes import api_bp
-from routes.auth_routes import auth_bp
-from routes.public_routes import public_bp
-from routes.user_routes import user_bp
-from services.auth_service import load_logged_in_user
+from routes.auth_routes import router as auth_router
+from routes.deps import AuthRedirectException, get_request_context, render
+from routes.public_routes import router as public_router
+from routes.workspace_routes import router as workspace_router
+from services.synthetic_seed import ensure_synthetic_demo_data
+
+BASE_DIR = Path(__file__).resolve().parent
 
 
-def format_inr(amount) -> str:
-    """Format a numeric rupee amount in Indian numbering style (e.g., ₹1,23,45,678.00)."""
-    if amount is None:
-        return "Not Available"
-    try:
-        val = float(amount)
-    except (TypeError, ValueError):
-        return "Not Available"
-    sign = "-" if val < 0 else ""
-    val = abs(val)
-    whole, dec = f"{val:.2f}".split(".")
-    if len(whole) > 3:
-        last3 = whole[-3:]
-        rest = whole[:-3]
-        groups = []
-        while len(rest) > 2:
-            groups.append(rest[-2:])
-            rest = rest[:-2]
-        if rest:
-            groups.append(rest)
-        formatted = ",".join(reversed(groups)) + "," + last3
-    else:
-        formatted = whole
-    return f"{sign}₹{formatted}.{dec}"
-
-
-def create_app():
-    app = Flask(__name__)
-    app.config.from_object(Config)
-
-    Path(app.config["PRIVATE_UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
-
-    app.teardown_appcontext(close_db)
-    app.before_request(load_logged_in_user)
-    app.jinja_env.filters["inr"] = format_inr
-
-    app.register_blueprint(public_bp)
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(user_bp)
-    app.register_blueprint(admin_bp)
-    app.register_blueprint(api_bp)
-
-    @app.errorhandler(403)
-    def forbidden(e):
-        return render_template("errors/403.html"), 403
-
-    @app.errorhandler(404)
-    def not_found(e):
-        return render_template("errors/404.html"), 404
-
-    with app.app_context():
-        init_db()
-        db = get_db()
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    Path(Config.PRIVATE_UPLOAD_FOLDER).mkdir(parents=True, exist_ok=True)
+    init_db()
+    with db_session() as db:
         seed_database(db)
+        run_migrations(db)
+        ensure_synthetic_demo_data(db)
+    yield
 
-    return app
+
+app = FastAPI(
+    title=Config.APP_NAME,
+    description=Config.APP_DESCRIPTION,
+    docs_url=None if Config.ENV == "production" else "/api/docs",
+    redoc_url=None,
+    lifespan=lifespan,
+)
+
+app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
+
+app.include_router(public_router)
+app.include_router(auth_router)
+app.include_router(workspace_router)
 
 
-app = create_app()
+@app.exception_handler(AuthRedirectException)
+async def auth_redirect_handler(request: Request, exc: AuthRedirectException):
+    return RedirectResponse(url=exc.location, status_code=303)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request: Request, exc: HTTPException):
+    if request.url.path.startswith("/api/"):
+        return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
+    template = "errors/403.html" if exc.status_code == 403 else "errors/404.html"
+    with db_session() as db:
+        ctx = {
+            "request": request,
+            "db": db,
+            "session": {"nonce": "", "user_id": None, "is_new": False},
+            "current_user": None,
+            "csrf_token": "",
+            "flash": None,
+            "open_alerts_count": 0,
+        }
+        try:
+            ctx = get_request_context(request, db)
+        except Exception:
+            pass
+        return render(request, template, ctx, {"detail": exc.detail}, status_code=exc.status_code)
+
 
 if __name__ == "__main__":
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    import uvicorn
+    uvicorn.run("app:app", host="127.0.0.1", port=8000, reload=False)
+

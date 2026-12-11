@@ -1,0 +1,140 @@
+{% extends "layouts/base_workspace.html" %}
+{% block title %}Financial Import Center — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Import Center{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Unified Financial Import Center</h1>
+    <p class="page-desc">Upload CSV or Excel (.xlsx) datasets, preview row-level validation, block duplicate payment references, and auto-trigger AI risk analysis.</p>
+  </div>
+  <div class="page-actions">
+    <a href="/import/sample/zip" class="btn btn-primary">Download Sample Datasets (.zip)</a>
+    <a href="/import/sample/csv" class="btn">Challenge CSV</a>
+    <a href="/import/sample/xlsx" class="btn">Challenge Excel (.xlsx)</a>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Step 1: Upload &amp; Validate Dataset</h2></div>
+    <div class="card-body">
+      <form method="post" action="/import/preview" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group">
+          <label for="dataset_file">Select CSV or XLSX File (max 16 MB)</label>
+          <input id="dataset_file" type="file" name="dataset_file" accept=".csv,.xlsx" class="form-control" required>
+        </div>
+        <p class="text-muted" style="font-size:12px;">
+          Required columns: <code class="mono">transaction_id, invoice_number, payment_reference, vendor_code, vendor_name, department, scheme, project, transaction_date, invoice_amount, paid_amount, approval_reference, expenditure_category</code>.
+        </p>
+        <button type="submit" class="btn btn-primary">Validate &amp; Preview Import</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Validation &amp; Deduplication Safeguards</h2></div>
+    <div class="card-body" style="font-size:13px;">
+      <ul style="margin:0;padding-left:18px;">
+        <li><strong>SHA-256 Batch Guard:</strong> Prevents accidental re-import of identical datasets.</li>
+        <li><strong>No Silent Defaults:</strong> Unmapped departments, schemes, or projects are rejected with exact row reasons.</li>
+        <li><strong>Duplicate Blocking:</strong> Repeated <code>transaction_id</code> or <code>payment_reference</code> entries are blocked from double-posting and preserved in Staging Evidence + Critical Risk Alerts.</li>
+        <li><strong>Atomic Commit &amp; Auto-Scan:</strong> Valid rows commit inside a SQLite transaction and immediately trigger ML + Rule risk scoring.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+{% if preview %}
+<div class="card" style="border-color:var(--accent);">
+  <div class="card-header">
+    <h2 class="card-title">Step 2: Validation Preview — {{ preview_filename }}</h2>
+    <span class="badge badge-info mono">SHA-256: {{ preview_hash[:16] }}...</span>
+  </div>
+  <div class="card-body">
+    {% if preview.duplicate_file %}
+      <div class="alert-banner alert-danger">
+        <span><strong>Duplicate File Blocked:</strong> This exact file hash was already imported as <code>{{ preview.duplicate_file.filename }}</code> on {{ preview.duplicate_file.created_at }}.</span>
+      </div>
+    {% elif not preview.ok %}
+      <div class="alert-banner alert-danger"><span>{{ preview.error }}</span></div>
+    {% else %}
+      <div class="kpi-grid">
+        <div class="kpi-card"><div class="kpi-label">Total Rows</div><div class="kpi-val">{{ preview.total_rows }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Valid Rows Ready to Commit</div><div class="kpi-val text-success">{{ preview.valid_rows | length }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Invalid Rows (Rejected)</div><div class="kpi-val text-warning">{{ preview.invalid_rows | length }}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Duplicate Payment Attempts (Blocked &amp; Staged)</div><div class="kpi-val text-danger">{{ preview.duplicate_blocked | length }}</div></div>
+      </div>
+
+      {% if preview.invalid_rows or preview.duplicate_blocked %}
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table class="data-table">
+          <thead><tr><th>Row #</th><th>Status</th><th>TX ID</th><th>Reason</th></tr></thead>
+          <tbody>
+            {% for blk in preview.duplicate_blocked %}
+              <tr><td class="mono">{{ blk.row_number }}</td><td><span class="badge badge-critical">Duplicate Blocked</span></td><td class="mono">{{ blk.candidate.transaction_id }}</td><td>{{ blk.reason }}</td></tr>
+            {% endfor %}
+            {% for inv in preview.invalid_rows %}
+              <tr><td class="mono">{{ inv.row_number }}</td><td><span class="badge badge-warning">Validation Error</span></td><td class="mono">{{ inv.raw.get('transaction_id', '—') }}</td><td>{{ inv.reason }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+
+      <form method="post" action="/import/commit">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="file_hash" value="{{ preview_hash }}">
+        <button type="submit" class="btn btn-primary">Commit Valid Records &amp; Run AI Risk Scan</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Recent Import Batches</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Batch</th><th>File</th><th>Valid</th><th>Invalid</th><th>Dup Blocked</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for b in batches %}
+          <tr>
+            <td class="mono"><a href="/import/batch/{{ b.id }}">#{{ b.id }}</a></td>
+            <td><a href="/import/batch/{{ b.id }}"><strong>{{ b.filename }}</strong></a><div class="text-faint mono" style="font-size:11px;">{{ b.file_hash[:16] }}...</div></td>
+            <td class="mono text-success">{{ b.valid_rows }}</td>
+            <td class="mono text-warning">{{ b.invalid_rows }}</td>
+            <td class="mono text-danger">{{ b.duplicate_blocked_rows }}</td>
+            <td class="mono"><a href="/import/batch/{{ b.id }}" class="btn btn-sm">Analysis &amp; Export</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6" class="text-muted">No import batches recorded yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2 class="card-title">Staging &amp; Blocked Duplicate Evidence</h2></div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Batch</th><th>Row</th><th>Type</th><th>Details</th></tr></thead>
+        <tbody>
+          {% for s in staging %}
+          <tr>
+            <td class="mono">#{{ s.batch_id }}</td>
+            <td class="mono">{{ s.row_number }}</td>
+            <td><span class="badge {% if s.is_duplicate_evidence %}badge-critical{% else %}badge-warning{% endif %}">{{ s.error_type }}</span></td>
+            <td style="font-size:12.5px;">{{ s.error_reason }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="4" class="text-muted">No staged errors.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Workspace — FIRST RUPEE{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="/static/images/logo.svg">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <!-- Reusable Inline SVG Icon Sprite -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none;">
+    <symbol id="ico-grid" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></symbol>
+    <symbol id="ico-rupee" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12"/><path d="M6 8h12"/><path d="M6 13l8.5 8"/><path d="M6 13h3a4 4 0 0 0 0-8"/></symbol>
+    <symbol id="ico-upload" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="ico-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+    <symbol id="ico-shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+    <symbol id="ico-briefcase" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></symbol>
+    <symbol id="ico-file" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></symbol>
+    <symbol id="ico-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="ico-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></symbol>
+    <symbol id="ico-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="ico-bell" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></symbol>
+    <symbol id="ico-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></symbol>
+    <symbol id="ico-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+  </svg>
+
+  <div class="disclaimer-strip">
+    <span><strong>SYNTHETIC PROTOTYPE DATA:</strong> AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span>
+    <span>Role: <strong>{{ current_user.role if current_user else 'Guest' }}</strong></span>
+  </div>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="appSidebar">
+      <a href="/dashboard" class="sidebar-brand">
+        <img src="/static/images/logo.svg" alt="FIRST RUPEE">
+        <div>
+          <span class="brand-title">FIRST RUPEE</span>
+          <span class="brand-sub">Financial Intelligence</span>
+        </div>
+      </a>
+
+      <div class="nav-section-label">Intelligence &amp; Audit</div>
+      <a href="/dashboard" class="nav-item {% if active_path == '/dashboard' %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-grid"/></svg> Overview Dashboard</span>
+      </a>
+      <a href="/alerts" class="nav-item {% if active_path.startswith('/alerts') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-alert"/></svg> AI Risk Alerts</span>
+        {% if open_alerts_count %}<span class="nav-badge">{{ open_alerts_count }}</span>{% endif %}
+      </a>
+      <a href="/investigations" class="nav-item {% if active_path == '/investigations' %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-shield"/></svg> Investigations</span>
+      </a>
+
+      <div class="nav-section-label">Ledgers &amp; Ingestion</div>
+      <a href="/import" class="nav-item {% if active_path.startswith('/import') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-upload"/></svg> Import Center</span>
+      </a>
+      <a href="/transactions" class="nav-item {% if active_path.startswith('/transactions') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-rupee"/></svg> Transactions</span>
+      </a>
+      <a href="/budgets" class="nav-item {% if active_path == '/budgets' %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-list"/></svg> Budgets &amp; Progress</span>
+      </a>
+      <a href="/vendors" class="nav-item {% if active_path == '/vendors' %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-briefcase"/></svg> Vendor Intelligence</span>
+      </a>
+      <a href="/reports" class="nav-item {% if active_path.startswith('/reports') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-file"/></svg> Reports &amp; Model Eval</span>
+      </a>
+
+      {% if current_user and current_user.role == 'Admin' %}
+      <div class="nav-section-label">Administration</div>
+      <a href="/projects-admin" class="nav-item {% if active_path.startswith('/projects-admin') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-list"/></svg> Depts, Schemes &amp; Projects</span>
+      </a>
+      <a href="/users" class="nav-item {% if active_path.startswith('/users') %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-users"/></svg> Users &amp; Roles</span>
+      </a>
+      <a href="/audit-logs" class="nav-item {% if active_path == '/audit-logs' %}active{% endif %}">
+        <span class="nav-item-left"><svg><use href="#ico-shield"/></svg> Audit Trail</span>
+      </a>
+      {% endif %}
+
+      <div class="nav-section-label">Transparency</div>
+      <a href="/" class="nav-item">
+        <span class="nav-item-left"><svg><use href="#ico-globe"/></svg> Public Portal</span>
+      </a>
+
+      <div class="sidebar-footer">
+        <div class="text-muted"><strong>{{ current_user.full_name if current_user else '' }}</strong></div>
+        <div class="text-faint">@{{ current_user.username if current_user else '' }} ({{ current_user.role if current_user else '' }})</div>
+      </div>
+    </aside>
+
+    <div class="workspace-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg width="18" height="18"><use href="#ico-menu"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <a href="/dashboard">FIRST RUPEE</a>
+            <span>/</span>
+            <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong>
+          </div>
+        </div>
+        <div class="topbar-right">
+          <form action="/transactions" method="get" class="global-search no-print">
+            <svg width="14" height="14" style="color:var(--ink-muted)"><use href="#ico-search"/></svg>
+            <input type="text" name="search" placeholder="Search TX, Invoice, Vendor...">
+          </form>
+          <a href="/alerts?severity=High" class="icon-btn" title="High & Critical Alerts">
+            <svg width="16" height="16"><use href="#ico-bell"/></svg>
+            {% if open_alerts_count %}<span class="dot-count">{{ open_alerts_count }}</span>{% endif %}
+          </a>
+          <div class="user-menu-wrap">
+            <button type="button" class="user-trigger" id="userMenuBtn">
+              <span class="avatar-circle">{{ (current_user.full_name[:1] if current_user else 'U') | upper }}</span>
+              <span>{{ current_user.username if current_user else 'Account' }}</span>
+            </button>
+            <div class="dropdown-menu" id="userMenuDropdown">
+              <div style="padding:6px 10px;border-bottom:1px solid var(--border);margin-bottom:4px;">
+                <div style="font-weight:600;font-size:12.5px;">{{ current_user.full_name if current_user else '' }}</div>
+                <div class="text-muted" style="font-size:11.5px;">Role: {{ current_user.role if current_user else '' }}</div>
+              </div>
+              <a href="/investigations?mine=1" class="dropdown-item">My Assigned Cases</a>
+              <a href="/reports" class="dropdown-item">Export Audit Reports</a>
+              <a href="/" class="dropdown-item">Public Transparency Portal</a>
+              <form action="/logout" method="post" style="margin:0;">
+                <button type="submit" class="dropdown-item text-danger">Sign Out</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="page-content">
+        {% if flash %}
+          <div class="alert-banner alert-{{ flash.cat }}"><span>{{ flash.msg }}</span></div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Right-side Alert Evidence Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="detail-drawer" id="alertDetailDrawer" aria-label="Alert Detail Drawer">
+    <div class="drawer-head">
+      <strong id="drawerTitleText">Evidence Drawer</strong>
+      <button type="button" class="btn btn-sm" id="closeDrawerBtn">Close</button>
+    </div>
+    <div class="drawer-body" id="drawerBodyContent"></div>
+  </aside>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

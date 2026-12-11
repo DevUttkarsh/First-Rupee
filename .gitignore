@@ -7,3 +7,12 @@ private_uploads/*
 .env
 venv/
 .venv/
+
+*.bak
+.env
+private_uploads/_import_cache/
+
+.pytest_cache/
+*.db-wal
+*.db-shm
+

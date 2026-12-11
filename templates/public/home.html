@@ -1,109 +1,124 @@
-{% extends "base.html" %}
-{% block title %}FIRST-RUPEE — Every Rupee Accounted For. Every Project Visible.{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}FIRST RUPEE — Public Financial Transparency Portal{% endblock %}
 {% block content %}
-<section class="hero">
-  <h1>Every Rupee Accounted For. Every Project Visible.</h1>
-  <p>
-    FIRST-RUPEE is a public accountability and government fund tracking platform. Explore verified projects,
-    inspect distinct financial stages from Allocation to Expenditure, and submit documented project evidence
-    for multi-layer verification.
-  </p>
-  <div class="hero-actions">
-    <a href="{{ url_for('public.projects') }}" class="btn btn-accent">Explore Public Projects</a>
-    <a href="{{ url_for('public.financials') }}" class="btn btn-outline">Financial Transparency</a>
-    {% if not g.current_user %}
-      <a href="{{ url_for('auth.login') }}" class="btn btn-outline">Login / Submit Evidence</a>
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Public Fund Transparency Portal</h1>
+    <p class="page-desc">Sanctioned allocations, released tranches, scheme expenditure, and physical progress across public works (Synthetic Demo Dataset).</p>
+  </div>
+  <div class="page-actions">
+    <a href="/projects" class="btn">Explore Projects</a>
+    <a href="/financials" class="btn">Financial Ledger</a>
+    {% if current_user %}
+      <a href="/dashboard" class="btn btn-primary">Open Audit Workspace</a>
+    {% else %}
+      <a href="/login" class="btn btn-primary">Sign In to Audit Workspace</a>
     {% endif %}
-  </div>
-</section>
-
-<div class="grid grid-4" style="margin-bottom:24px;">
-  <div class="stat-card">
-    <div class="stat-label">Published Projects</div>
-    <div class="stat-value">{{ stats.total_projects }}</div>
-    <div class="stat-sub">Publicly visible &amp; tracked</div>
-  </div>
-  <div class="stat-card accent">
-    <div class="stat-label">Active Schemes</div>
-    <div class="stat-value">{{ stats.total_schemes }}</div>
-    <div class="stat-sub">Across departments</div>
-  </div>
-  <div class="stat-card success">
-    <div class="stat-label">Financial Records</div>
-    <div class="stat-value">{{ stats.total_financial_records }}</div>
-    <div class="stat-sub">Period-separated entries</div>
-  </div>
-  <div class="stat-card">
-    <div class="stat-label">States / UTs Covered</div>
-    <div class="stat-value">{{ stats.states_covered }}</div>
-    <div class="stat-sub">Hierarchical geo-tracking</div>
   </div>
 </div>
 
-<div class="grid grid-2">
+<div class="kpi-grid">
+  <div class="kpi-card">
+    <div class="kpi-head"><span class="kpi-label">Total Sanctioned Funds</span></div>
+    <div class="kpi-val">{{ metrics.total_sanctioned_paise | paise }}</div>
+    <div class="kpi-sub">Across {{ stats.total_schemes }} published schemes</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span class="kpi-label">Total Released Funds</span></div>
+    <div class="kpi-val">{{ metrics.total_released_paise | paise }}</div>
+    <div class="kpi-sub">Unreleased sanctioned: {{ metrics.unreleased_sanctioned_paise | paise }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span class="kpi-label">Tracked Expenditure</span></div>
+    <div class="kpi-val">{{ metrics.total_expenditure_paise | paise }}</div>
+    <div class="kpi-sub">{{ metrics.total_transactions }} recorded transactions</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-head"><span class="kpi-label">Published Public Projects</span></div>
+    <div class="kpi-val">{{ stats.total_projects }}</div>
+    <div class="kpi-sub">Covering {{ stats.states_covered }} States / UTs</div>
+  </div>
+</div>
+
+<div class="grid-charts">
   <div class="card">
     <div class="card-header">
-      <h2 class="card-title">Five Distinct Financial Stages</h2>
+      <h2 class="card-title">Department-wise Sanctioned vs Expenditure (SVG Chart)</h2>
+      <span class="badge badge-info">Synthetic Transparency View</span>
     </div>
-    <p style="color:var(--muted); margin-top:0;">FIRST-RUPEE never treats financial stages as interchangeable:</p>
-    <ul style="padding-left:18px; margin:0;">
-      <li><strong>Allocated:</strong> Budgetary provision earmarked for a purpose.</li>
-      <li><strong>Sanctioned:</strong> Amount formally approved for specific work.</li>
-      <li><strong>Released:</strong> Funds actually disbursed to the implementing body.</li>
-      <li><strong>Actual Expenditure:</strong> Amount reported as spent against works.</li>
-      <li><strong>Unspent Balance:</strong> Calculated only when compatible release &amp; expenditure data exist for the same reporting period.</li>
-    </ul>
+    <div class="card-body">
+      {% set max_dept = namespace(val=1) %}
+      {% for d in metrics.department_summary %}
+        {% if d.sanctioned > max_dept.val %}{% set max_dept.val = d.sanctioned %}{% endif %}
+        {% if d.expenditure > max_dept.val %}{% set max_dept.val = d.expenditure %}{% endif %}
+      {% endfor %}
+      <svg viewBox="0 0 620 260" width="100%" height="240" role="img" aria-label="Department Sanctioned vs Expenditure">
+        {% for d in metrics.department_summary[:6] %}
+          {% set y = 18 + loop.index0 * 38 %}
+          {% set w_sanc = ((d.sanctioned / max_dept.val) * 350) | round(1) %}
+          {% set w_exp = ((d.expenditure / max_dept.val) * 350) | round(1) %}
+          <text x="6" y="{{ y + 12 }}" font-size="11.5" fill="#0F172A" font-weight="600">{{ d.code }}</text>
+          <rect x="75" y="{{ y }}" width="{{ w_sanc }}" height="10" rx="3" fill="#CBD5E1"/>
+          <rect x="75" y="{{ y + 13 }}" width="{{ w_exp }}" height="10" rx="3" fill="#2563EB"/>
+          <text x="435" y="{{ y + 16 }}" font-size="11" fill="#64748B">{{ d.util_pct }}% util.</text>
+        {% endfor %}
+        <rect x="75" y="242" width="10" height="10" rx="2" fill="#CBD5E1"/><text x="90" y="251" font-size="11" fill="#64748B">Sanctioned</text>
+        <rect x="170" y="242" width="10" height="10" rx="2" fill="#2563EB"/><text x="185" y="251" font-size="11" fill="#64748B">Expenditure</text>
+      </svg>
+    </div>
   </div>
 
   <div class="card">
-    <div class="card-header">
-      <h2 class="card-title">Recent Announcements</h2>
-    </div>
-    {% if announcements %}
+    <div class="card-header"><h2 class="card-title">Public Notices &amp; Policy</h2></div>
+    <div class="card-body">
       {% for a in announcements %}
-        <div style="margin-bottom:12px; padding-bottom:10px; border-bottom:1px solid var(--border);">
-          <strong>{{ a.title }}</strong>
-          <div style="font-size:0.86rem; color:var(--muted);">{{ a.content }}</div>
+        <div style="padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--border);">
+          <strong style="font-size:13.5px;">{{ a.title }}</strong>
+          <p class="text-muted" style="margin:4px 0 0;font-size:12.5px;">{{ a.content }}</p>
         </div>
+      {% else %}
+        <p class="text-muted">No active announcements.</p>
       {% endfor %}
-    {% else %}
-      <p style="color:var(--muted);">No announcements at this time.</p>
-    {% endif %}
+      <div class="alert-banner alert-info" style="margin-bottom:0;">
+        <span>Private invoices, vendor tax IDs, and unverified investigation records are excluded from this public portal.</span>
+      </div>
+    </div>
   </div>
 </div>
 
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Recently Updated Public Projects</h2>
-    <a href="{{ url_for('public.projects') }}" class="btn btn-sm btn-outline">View All Projects</a>
+    <h2 class="card-title">Recent Public Works Projects</h2>
+    <a href="/projects" class="btn btn-sm">View All Projects</a>
   </div>
   <div class="table-wrap">
-    <table>
+    <table class="data-table">
       <thead>
         <tr>
-          <th>Project ID</th>
+          <th>Code</th>
           <th>Project Name</th>
-          <th>Scheme / Dept</th>
-          <th>Location</th>
+          <th>Department</th>
+          <th>Scheme</th>
+          <th>State</th>
           <th>Status</th>
-          <th>Origin</th>
           <th>Progress</th>
         </tr>
       </thead>
       <tbody>
         {% for p in recent_projects %}
         <tr>
-          <td class="mono"><a href="{{ url_for('public.project_detail', project_id=p.id) }}">{{ p.project_code }}</a></td>
-          <td><a href="{{ url_for('public.project_detail', project_id=p.id) }}"><strong>{{ p.name }}</strong></a></td>
-          <td>{{ p.scheme_name }}<br><small style="color:var(--muted);">{{ p.department_name }}</small></td>
-          <td>{{ p.state_name }}{% if p.district_name %} / {{ p.district_name }}{% endif %}</td>
-          <td>
-            <span class="badge {% if p.status == 'Completed' %}badge-success{% elif p.status == 'Delayed' %}badge-danger{% elif p.status == 'In Progress' %}badge-info{% else %}badge-neutral{% endif %}">
-              {{ p.status }}
-            </span>
+          <td class="mono"><a href="/projects/{{ p.id }}">{{ p.project_code }}</a></td>
+          <td><a href="/projects/{{ p.id }}"><strong>{{ p.name }}</strong></a></td>
+          <td>{{ p.department_name }}</td>
+          <td>{{ p.scheme_code }}</td>
+          <td>{{ p.state_name }}</td>
+          <td><span class="badge {% if p.status == 'Completed' %}badge-success{% elif p.status == 'Delayed' %}badge-danger{% else %}badge-info{% endif %}">{{ p.status }}</span></td>
+          <td style="min-width:120px;">
+            <div style="display:flex;align-items:center;gap:6px;">
+              <div class="progress-track"><div class="progress-fill" style="width:{{ p.progress_percent }}%"></div></div>
+              <span class="mono" style="font-size:11.5px;">{{ p.progress_percent | round(0) | int }}%</span>
+            </div>
           </td>
-          <td><span class="badge badge-neutral">{{ p.record_origin }}</span></td>
-          <td class="num">{{ p.progress_percent }}%</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -1,0 +1,5 @@
+transaction_id,invoice_number,payment_reference,vendor_code,vendor_name,department,scheme,project,transaction_date,invoice_amount,paid_amount,approval_reference,expenditure_category
+TX-PROG-7001,INV-PG-7001,PAY-PG-7001,VND-SYN-005,Kaveri MedTech Instruments,MOHFW,DHDM,FR-SYN-2025-018,2026-03-03,2650000.00,2650000.00,APR-PG-7001,Equipment
+TX-PROG-7002,INV-PG-7002,PAY-PG-7002,VND-SYN-018,Nilgiri Medical Diagnostics,MOHFW,DHDM,FR-SYN-2025-018,2026-03-06,1950000.00,1950000.00,APR-PG-7002,Equipment
+TX-PROG-7003,INV-PG-7003,PAY-PG-7003,VND-SYN-002,Narmada Pipe & Fittings Co,MOJS,JJM,PRJ0037,2026-03-08,1250000.00,1250000.00,APR-PG-7003,Water Supply
+TX-PROG-7004,INV-PG-7004,PAY-PG-7004,VND-SYN-004,Vindhya Solar Systems Ltd,MORD,SVSG,FR-SYN-2025-017,2026-03-10,140000.00,140000.00,APR-PG-7004,Energy

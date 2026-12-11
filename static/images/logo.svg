@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none" role="img" aria-label="FIRST RUPEE Logo">
+  <rect width="40" height="40" rx="9" fill="#2563EB"/>
+  <path d="M20 6.5L30.5 10.75V19.25C30.5 25.95 25.95 31.65 20 33.5C14.05 31.65 9.5 25.95 9.5 19.25V10.75L20 6.5Z" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round" fill="rgba(255,255,255,0.12)"/>
+  <path d="M15.2 14.2H24.8M15.2 18.2H24.8M15.2 14.2H19.4C21.3 14.2 22.5 15.25 22.5 16.95C22.5 18.75 21.15 20.1 19 20.1H15.5L22.6 26.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,9 +1,17 @@
-{% extends "base.html" %}
-{% block title %}403 Forbidden — FIRST-RUPEE{% endblock %}
+{% extends "layouts/base_public.html" %}
+{% block title %}403 Access Restricted — FIRST RUPEE{% endblock %}
 {% block content %}
-<div class="card" style="max-width:600px; margin:30px auto; text-align:center;">
-  <h1 style="color:var(--danger);">403 — Access Denied</h1>
-  <p>You do not have permission to access this resource. Role-based authorization is enforced on the backend.</p>
-  <a href="{{ url_for('public.home') }}" class="btn btn-primary">Return Home</a>
+<div style="max-width:520px;margin:48px auto;text-align:center;">
+  <div class="card">
+    <div class="card-body" style="padding:32px;">
+      <span class="badge badge-danger" style="margin-bottom:10px;">403 FORBIDDEN</span>
+      <h1 style="font-size:20px;margin:0 0 8px;">Access Restricted</h1>
+      <p class="text-muted">{{ detail or 'You do not have permission to access this resource.' }}</p>
+      <div style="margin-top:16px;display:flex;justify-content:center;gap:10px;">
+        <a href="/" class="btn">Public Portal</a>
+        <a href="/dashboard" class="btn btn-primary">Workspace</a>
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
