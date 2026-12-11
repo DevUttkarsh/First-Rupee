@@ -37,6 +37,5 @@ On startup, `app.py` automatically:
 
 ## Documentation
 
-- [AI_TOOLS_DISCLOSURE.md](AI_TOOLS_DISCLOSURE.md) — External AI dev tools & embedded ML algorithms
 - [DATA_ASSUMPTIONS.md](DATA_ASSUMPTIONS.md) — Synthetic dataset design, weights, and limitations
 - [DEMO_GUIDE.md](DEMO_GUIDE.md) — Step-by-step live hackathon judge walkthrough

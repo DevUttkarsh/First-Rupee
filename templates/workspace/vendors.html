@@ -1,11 +1,11 @@
 {% extends "layouts/base_workspace.html" %}
-{% block title %}Vendor Intelligence — FIRST RUPEE{% endblock %}
-{% block breadcrumb %}Vendor Intelligence{% endblock %}
+{% block title %}Vendors — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Vendors{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-title">Vendor Intelligence &amp; Concentration Monitor</h1>
-    <p class="page-desc">Synthetic contractor payment totals, invoice counts, duplicate indicators, and portfolio concentration %.</p>
+    <h1 class="page-title">Vendor Intelligence</h1>
+    <p class="page-desc">Contractor payment totals, portfolio concentration, and flagged activity.</p>
   </div>
 </div>
 
@@ -14,32 +14,31 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>Vendor Code</th>
-          <th>Vendor Name</th>
-          <th>Category</th>
-          <th>Projects</th>
-          <th>TXs</th>
-          <th>Invoices</th>
+          <th>Vendor</th>
+          <th class="col-hide-sm">Activity</th>
           <th>Total Paid</th>
-          <th>Portfolio Share %</th>
-          <th>Flagged TXs</th>
-          <th>Duplicate Indicators</th>
+          <th>Flagged / Dup</th>
           <th>Peak Risk</th>
         </tr>
       </thead>
       <tbody>
         {% for v in vendors %}
         <tr>
-          <td class="mono">{{ v.vendor_code }}</td>
-          <td><strong>{{ v.name }}</strong><div class="text-faint mono" style="font-size:11px;">{{ v.gstin_or_pan }}</div></td>
-          <td>{{ v.category }}</td>
-          <td class="mono">{{ v.project_count }}</td>
-          <td class="mono">{{ v.tx_count }}</td>
-          <td class="mono">{{ v.invoice_count }}</td>
-          <td class="mono"><strong>{{ v.total_paid_paise | paise }}</strong></td>
-          <td class="mono">{{ v.share_pct }}%</td>
-          <td class="mono {% if v.flagged_tx_count > 0 %}text-warning{% endif %}">{{ v.flagged_tx_count }}</td>
-          <td class="mono {% if v.duplicate_indicators > 0 %}text-danger{% endif %}">{{ v.duplicate_indicators }}</td>
+          <td>
+            <strong>{{ v.name }}</strong>
+            <div class="cell-sub mono">{{ v.vendor_code }} • {{ v.category }}</div>
+          </td>
+          <td class="col-hide-sm mono">{{ v.tx_count }} TXs • {{ v.invoice_count }} Inv • {{ v.project_count }} Proj</td>
+          <td>
+            <strong class="mono">{{ v.total_paid_paise | paise }}</strong>
+            <div class="cell-sub mono">{{ v.share_pct }}% share</div>
+          </td>
+          <td class="mono">
+            <span class="{% if v.flagged_tx_count > 0 %}text-warning{% endif %}">{{ v.flagged_tx_count }} flagged</span>
+            {% if v.duplicate_indicators > 0 %}
+              <div class="cell-sub text-danger">{{ v.duplicate_indicators }} dup alerts</div>
+            {% endif %}
+          </td>
           <td>
             {% set peak = v.max_risk_score or 0 %}
             <span class="badge {% if peak >= 80 %}badge-critical{% elif peak >= 60 %}badge-high{% elif peak >= 30 %}badge-medium{% else %}badge-low{% endif %}">{{ peak }}</span>

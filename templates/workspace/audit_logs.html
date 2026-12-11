@@ -31,16 +31,14 @@
 <div class="card">
   <div class="table-wrap">
     <table class="data-table">
-      <thead><tr><th>ID</th><th>Timestamp (UTC)</th><th>Account</th><th>Event</th><th>Details</th><th>Entry SHA-256</th></tr></thead>
+      <thead><tr><th>Event &amp; Time</th><th>Account</th><th>Details</th><th class="col-hide-md">SHA-256</th></tr></thead>
       <tbody>
         {% for l in logs %}
         <tr>
-          <td class="mono">#{{ l.id }}</td>
-          <td class="mono">{{ l.created_at }}</td>
+          <td><strong class="mono">{{ l.event_type }}</strong><div class="cell-sub mono">#{{ l.id }} • {{ l.created_at }}</div></td>
           <td><span class="mono">{{ l.account_username or 'system' }}</span> <span class="badge badge-neutral">{{ l.account_role or '—' }}</span></td>
-          <td class="mono">{{ l.event_type }}</td>
           <td style="font-size:12.5px;">{{ l.details }}</td>
-          <td class="mono text-faint" style="font-size:11px;">{{ (l.entry_hash[:18] ~ '...') if l.entry_hash else 'Legacy pre-chain' }}</td>
+          <td class="mono text-faint col-hide-md" style="font-size:11px;">{{ (l.entry_hash[:16] ~ '...') if l.entry_hash else 'Legacy' }}</td>
         </tr>
         {% endfor %}
       </tbody>

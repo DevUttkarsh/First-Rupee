@@ -1,43 +1,39 @@
 {% extends "layouts/base_workspace.html" %}
-{% block title %}AI Risk Alerts — FIRST RUPEE{% endblock %}
-{% block breadcrumb %}AI Risk Alerts{% endblock %}
+{% block title %}Risk Alerts — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Risk Alerts{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-title">AI Risk Intelligence &amp; Duplicate Screening</h1>
-    <p class="page-desc">Explainable 0–100 priority scoring combining duplicate screening, statistical/Isolation Forest outliers, budget rules, and approval checks.</p>
+    <h1 class="page-title">AI Risk Alerts</h1>
+    <p class="page-desc">Prioritized anomalies &amp; duplicates (0–100 score). Human verification required.</p>
   </div>
   <div class="page-actions">
     <form action="/risk/rescan" method="post" style="margin:0;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="btn btn-primary">Rescan Entire Ledger</button>
+      <button type="submit" class="btn btn-primary">Rescan Ledger</button>
     </form>
-    <a href="/reports/export/alerts-csv?severity={{ filters.severity }}&status={{ filters.status }}" class="btn">Export Alerts CSV</a>
+    <a href="/reports/export/alerts-csv?severity={{ filters.severity }}&status={{ filters.status }}" class="btn">Export CSV</a>
   </div>
 </div>
 
-<div class="alert-banner alert-warning">
-  <span><strong>Responsible Audit Policy:</strong> AI-generated risk indicators require human verification and do not constitute proof of fraud or corruption.</span>
-</div>
-
 <form method="get" action="/alerts" class="filter-bar">
-  <div class="form-group" style="margin:0;flex:1;min-width:200px;">
-    <label>Search Category / TX / Project / Vendor</label>
-    <input type="text" name="search" value="{{ filters.search }}" class="form-control" placeholder="Search alerts...">
+  <div class="form-group" style="margin:0;flex:1;min-width:190px;">
+    <label>Search</label>
+    <input type="text" name="search" value="{{ filters.search }}" class="form-control" placeholder="Category, TX ID, Project, Vendor...">
   </div>
   <div class="form-group" style="margin:0;">
     <label>Severity</label>
     <select name="severity" class="form-control">
-      <option value="">All Severities</option>
+      <option value="">All</option>
       {% for s in ['Critical', 'High', 'Medium', 'Low'] %}
         <option value="{{ s }}" {% if filters.severity == s %}selected{% endif %}>{{ s }}</option>
       {% endfor %}
     </select>
   </div>
   <div class="form-group" style="margin:0;">
-    <label>Case Status</label>
+    <label>Status</label>
     <select name="status" class="form-control">
-      <option value="">All Statuses</option>
+      <option value="">All</option>
       {% for st in ['New', 'Assigned', 'Under Review', 'Resolved', 'Dismissed'] %}
         <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
       {% endfor %}
@@ -52,35 +48,38 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>ID</th>
-          <th>Target / TX</th>
-          <th>Primary Anomaly</th>
-          <th>Project &amp; Vendor</th>
-          <th>Score Breakdown (D/M/B/V/A)</th>
-          <th>Flagged Value</th>
-          <th>Risk</th>
-          <th>Status</th>
+          <th>TX / Target</th>
+          <th>Issue &amp; Project</th>
+          <th class="col-hide-sm">Flagged Value</th>
+          <th>Score</th>
+          <th class="col-hide-sm">Status</th>
           <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         {% for a in alerts %}
         <tr>
-          <td class="mono">#{{ a.id }}</td>
-          <td class="mono"><strong>{{ a.transaction_id or a.target_type }}</strong></td>
-          <td><strong>{{ a.anomaly_category }}</strong><div class="text-muted" style="font-size:11.5px;">{{ a.detection_method }}</div></td>
-          <td><span class="mono">{{ a.project_code or '—' }}</span><div class="text-muted" style="font-size:12px;">{{ a.vendor_name or '—' }}</div></td>
-          <td class="mono" style="font-size:11.5px;">{{ a.duplicate_score }}/{{ a.ml_score }}/{{ a.budget_score }}/{{ a.vendor_score }}/{{ a.approval_score }}</td>
-          <td class="mono">{{ a.exposure_paise | paise }}</td>
+          <td>
+            <strong class="mono">{{ a.transaction_id or a.target_type }}</strong>
+            <div class="cell-sub mono">#{{ a.id }}</div>
+          </td>
+          <td>
+            <strong>{{ a.anomaly_category }}</strong>
+            <div class="cell-sub">{{ a.project_code or '—' }} • {{ a.vendor_name or '—' }}</div>
+          </td>
+          <td class="mono col-hide-sm">{{ a.exposure_paise | paise }}</td>
           <td><span class="badge badge-{{ a.risk_level | lower }}">{{ a.risk_level }} ({{ a.risk_score }})</span></td>
-          <td><span class="badge badge-info">{{ a.status }}</span>{% if a.assignee_username %}<div class="text-faint" style="font-size:11px;">@{{ a.assignee_username }}</div>{% endif %}</td>
+          <td class="col-hide-sm">
+            <span class="badge badge-info">{{ a.status }}</span>
+            {% if a.assignee_username %}<div class="cell-sub">@{{ a.assignee_username }}</div>{% endif %}
+          </td>
           <td style="white-space:nowrap;">
-            <button type="button" class="btn btn-sm" data-alert-drawer="{{ a.id }}">Drawer</button>
-            <a href="/alerts/{{ a.id }}" class="btn btn-sm btn-primary">Open</a>
+            <button type="button" class="btn btn-sm col-hide-sm" data-alert-drawer="{{ a.id }}">Quick View</button>
+            <a href="/alerts/{{ a.id }}" class="btn btn-sm btn-primary">Investigate</a>
           </td>
         </tr>
         {% else %}
-        <tr><td colspan="9" class="text-muted">No matching risk alerts found.</td></tr>
+        <tr><td colspan="6" class="text-muted">No matching alerts found.</td></tr>
         {% endfor %}
       </tbody>
     </table>

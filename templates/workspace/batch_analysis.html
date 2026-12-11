@@ -9,11 +9,11 @@
     <p class="page-desc">Validation, duplicate screening, ML anomaly detection, budget deviation, vendor concentration, and scoring completed automatically.</p>
   </div>
   <div class="page-actions">
-    <a href="/reports/export/docx?batch_id={{ analysis.batch.id }}" class="btn btn-primary">Download DOCX Report</a>
-    <a href="/reports/export/pptx?batch_id={{ analysis.batch.id }}" class="btn btn-primary">Download PPTX Presentation</a>
-    <a href="/reports/export/xlsx?batch_id={{ analysis.batch.id }}" class="btn">Download Excel Report</a>
-    <a href="/reports/export/csv?batch_id={{ analysis.batch.id }}" class="btn">Download CSV Report</a>
-    <a href="/reports/print?batch_id={{ analysis.batch.id }}" target="_blank" class="btn">Print / Save as PDF</a>
+    <a href="/reports/export/docx?batch_id={{ analysis.batch.id }}" class="btn btn-primary"><svg><use href="#ico-download"/></svg> DOCX Report</a>
+    <a href="/reports/export/pptx?batch_id={{ analysis.batch.id }}" class="btn btn-primary"><svg><use href="#ico-download"/></svg> PPTX Slides</a>
+    <a href="/reports/export/xlsx?batch_id={{ analysis.batch.id }}" class="btn"><svg><use href="#ico-file"/></svg> Excel</a>
+    <a href="/reports/export/csv?batch_id={{ analysis.batch.id }}" class="btn">CSV</a>
+    <a href="/reports/print?batch_id={{ analysis.batch.id }}" target="_blank" class="btn">Print / PDF</a>
   </div>
 </div>
 
@@ -23,29 +23,29 @@
 
 <div class="kpi-grid">
   <div class="kpi-card">
-    <div class="kpi-label">Total Records Uploaded</div>
-    <div class="kpi-val">{{ analysis.total_records }}</div>
-    <div class="kpi-sub">Valid committed: <strong class="text-success">{{ analysis.valid_records }}</strong></div>
+    <div class="kpi-head"><span class="kpi-label">Total Records</span><span class="kpi-icon blue"><svg><use href="#ico-list"/></svg></span></div>
+    <div class="kpi-val" data-countup>{{ analysis.total_records }}</div>
+    <div class="kpi-sub">Committed: <strong class="text-success">{{ analysis.valid_records }}</strong></div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-label">Rejected / Blocked Duplicates</div>
+    <div class="kpi-head"><span class="kpi-label">Rejected / Dup Blocked</span><span class="kpi-icon red"><svg><use href="#ico-shield"/></svg></span></div>
     <div class="kpi-val text-danger">{{ analysis.rejected_records }} / {{ analysis.duplicate_blocked_records }}</div>
     <div class="kpi-sub">Preserved in Import Staging</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-label">Suspicious Records Flagged</div>
-    <div class="kpi-val text-warning">{{ analysis.suspicious_records }}</div>
-    <div class="kpi-sub">Critical: {{ analysis.risk_distribution.Critical }} • High: {{ analysis.risk_distribution.High }} • Med: {{ analysis.risk_distribution.Medium }}</div>
+    <div class="kpi-head"><span class="kpi-label">Suspicious Flagged</span><span class="kpi-icon amber"><svg><use href="#ico-alert"/></svg></span></div>
+    <div class="kpi-val text-warning" data-countup>{{ analysis.suspicious_records }}</div>
+    <div class="kpi-sub">Crit: {{ analysis.risk_distribution.Critical }} • High: {{ analysis.risk_distribution.High }} • Med: {{ analysis.risk_distribution.Medium }}</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-label">Batch Total Paid</div>
-    <div class="kpi-val">{{ analysis.total_paid_paise | paise }}</div>
+    <div class="kpi-head"><span class="kpi-label">Batch Total Paid</span><span class="kpi-icon green"><svg><use href="#ico-rupee"/></svg></span></div>
+    <div class="kpi-val" data-countup>{{ analysis.total_paid_paise | paise }}</div>
     <div class="kpi-sub">Invoiced: {{ analysis.total_invoiced_paise | paise }}</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-label">Estimated Flagged Exposure</div>
-    <div class="kpi-val text-danger">{{ analysis.estimated_exposure_paise | paise }}</div>
-    <div class="kpi-sub">Estimated flagged value — NOT confirmed loss</div>
+    <div class="kpi-head"><span class="kpi-label">Estimated Exposure</span><span class="kpi-icon red"><svg><use href="#ico-trending"/></svg></span></div>
+    <div class="kpi-val text-danger" data-countup>{{ analysis.estimated_exposure_paise | paise }}</div>
+    <div class="kpi-sub">Flagged value (not confirmed loss)</div>
   </div>
 </div>
 

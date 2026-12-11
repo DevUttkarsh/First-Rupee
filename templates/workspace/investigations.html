@@ -1,22 +1,22 @@
 {% extends "layouts/base_workspace.html" %}
-{% block title %}Investigations Queue — FIRST RUPEE{% endblock %}
+{% block title %}Investigations — FIRST RUPEE{% endblock %}
 {% block breadcrumb %}Investigations{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-title">Investigation Case Management</h1>
-    <p class="page-desc">End-to-end case lifecycle: New → Assigned → Under Review → Resolved / Dismissed.</p>
+    <h1 class="page-title">Investigation Cases</h1>
+    <p class="page-desc">Track cases from New → Assigned → Under Review → Resolved / Dismissed.</p>
   </div>
   <div class="page-actions">
-    <a href="/reports/export/investigations-csv" class="btn">Export Investigations CSV</a>
+    <a href="/reports/export/investigations-csv" class="btn">Export CSV</a>
   </div>
 </div>
 
 <form method="get" action="/investigations" class="filter-bar">
   <div class="form-group" style="margin:0;">
-    <label>Case Status</label>
+    <label>Status</label>
     <select name="status" class="form-control">
-      <option value="">All Statuses</option>
+      <option value="">All</option>
       {% for st in ['New', 'Assigned', 'Under Review', 'Resolved', 'Dismissed'] %}
         <option value="{{ st }}" {% if filters.status == st %}selected{% endif %}>{{ st }}</option>
       {% endfor %}
@@ -26,7 +26,7 @@
     <label>Scope</label>
     <select name="mine" class="form-control">
       <option value="">All Cases</option>
-      <option value="1" {% if filters.mine == '1' %}selected{% endif %}>Assigned to Me (@{{ current_user.username }})</option>
+      <option value="1" {% if filters.mine == '1' %}selected{% endif %}>Assigned to Me</option>
     </select>
   </div>
   <button type="submit" class="btn btn-primary">Filter</button>
@@ -38,32 +38,34 @@
     <table class="data-table">
       <thead>
         <tr>
-          <th>Case #</th>
-          <th>TX / Target</th>
-          <th>Category</th>
+          <th>Case &amp; TX</th>
+          <th>Issue</th>
           <th>Risk</th>
-          <th>Status</th>
-          <th>Assigned Investigator</th>
-          <th>Notes</th>
-          <th>Updated</th>
+          <th class="col-hide-sm">Status &amp; Owner</th>
           <th>Action</th>
         </tr>
       </thead>
       <tbody>
         {% for c in cases %}
         <tr>
-          <td class="mono">#{{ c.id }}</td>
-          <td class="mono"><strong>{{ c.transaction_id or c.target_type }}</strong></td>
-          <td>{{ c.anomaly_category }}<div class="text-muted" style="font-size:11.5px;">{{ c.project_code or '' }} • {{ c.vendor_name or '' }}</div></td>
+          <td>
+            <strong class="mono">#{{ c.id }}</strong>
+            <div class="cell-sub mono">{{ c.transaction_id or c.target_type }}</div>
+          </td>
+          <td>
+            <strong>{{ c.anomaly_category }}</strong>
+            <div class="cell-sub">{{ c.project_code or '' }} • {{ c.vendor_name or '' }}</div>
+          </td>
           <td><span class="badge badge-{{ c.risk_level | lower }}">{{ c.risk_level }} ({{ c.risk_score }})</span></td>
-          <td><span class="badge badge-info">{{ c.status }}</span>{% if c.is_false_positive %} <span class="badge badge-neutral">False Positive</span>{% endif %}</td>
-          <td>{{ c.assignee_name or 'Unassigned' }}</td>
-          <td class="mono">{{ c.notes_count }}</td>
-          <td class="mono">{{ c.updated_at }}</td>
-          <td><a href="/alerts/{{ c.id }}" class="btn btn-sm btn-primary">Manage Case</a></td>
+          <td class="col-hide-sm">
+            <span class="badge badge-info">{{ c.status }}</span>
+            {% if c.is_false_positive %}<span class="badge badge-neutral">False Positive</span>{% endif %}
+            <div class="cell-sub">{{ c.assignee_name or 'Unassigned' }} • {{ c.notes_count }} notes</div>
+          </td>
+          <td><a href="/alerts/{{ c.id }}" class="btn btn-sm btn-primary">Manage</a></td>
         </tr>
         {% else %}
-        <tr><td colspan="9" class="text-muted">No matching investigation cases.</td></tr>
+        <tr><td colspan="5" class="text-muted">No matching investigation cases.</td></tr>
         {% endfor %}
       </tbody>
     </table>

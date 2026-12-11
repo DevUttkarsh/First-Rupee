@@ -1,79 +1,81 @@
 {% extends "layouts/base_workspace.html" %}
-{% block title %}Budgets &amp; Expenditure Intelligence — FIRST RUPEE{% endblock %}
-{% block breadcrumb %}Budgets &amp; Progress{% endblock %}
+{% block title %}Budgets — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Budgets{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
-    <h1 class="page-title">Budget &amp; Expenditure Intelligence</h1>
-    <p class="page-desc">Sanctioned allocations vs released funds vs actual expenditure and physical completion deviation (zero double-counting).</p>
+    <h1 class="page-title">Budgets &amp; Progress</h1>
+    <p class="page-desc">Compare sanctioned budget, released funds, actual spending, and physical progress.</p>
   </div>
 </div>
 
 <form method="get" action="/budgets" class="filter-bar">
   <div class="form-group" style="margin:0;">
-    <label>Financial Year</label>
+    <label>FY</label>
     <select name="financial_year" class="form-control">
-      <option value="">All Years</option>
+      <option value="">All</option>
       {% for y in years %}<option value="{{ y }}" {% if filters.financial_year == y %}selected{% endif %}>{{ y }}</option>{% endfor %}
     </select>
   </div>
   <div class="form-group" style="margin:0;">
     <label>Department</label>
     <select name="department_id" class="form-control">
-      <option value="">All Departments</option>
+      <option value="">All</option>
       {% for d in departments %}<option value="{{ d.id }}" {% if filters.department_id == (d.id | string) %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
     </select>
   </div>
   <div class="form-group" style="margin:0;">
     <label>Scheme</label>
     <select name="scheme_id" class="form-control">
-      <option value="">All Schemes</option>
+      <option value="">All</option>
       {% for s in schemes %}<option value="{{ s.id }}" {% if filters.scheme_id == (s.id | string) %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
     </select>
   </div>
-  <button type="submit" class="btn btn-primary">Apply Filters</button>
+  <button type="submit" class="btn btn-primary">Apply</button>
   <a href="/budgets" class="btn">Reset</a>
 </form>
 
 <div class="kpi-grid">
-  <div class="kpi-card"><div class="kpi-label">Sanctioned</div><div class="kpi-val">{{ metrics.total_sanctioned_paise | paise }}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Released</div><div class="kpi-val">{{ metrics.total_released_paise | paise }}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Actual Expenditure</div><div class="kpi-val">{{ metrics.total_expenditure_paise | paise }}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Available Balance</div><div class="kpi-val {% if metrics.available_balance_paise < 0 %}text-danger{% endif %}">{{ metrics.available_balance_paise | paise }}</div></div>
-  <div class="kpi-card"><div class="kpi-label">Unreleased Sanctioned</div><div class="kpi-val">{{ metrics.unreleased_sanctioned_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Sanctioned</span><span class="kpi-icon blue"><svg><use href="#ico-rupee"/></svg></span></div><div class="kpi-val" data-countup>{{ metrics.total_sanctioned_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Released</span><span class="kpi-icon green"><svg><use href="#ico-trending"/></svg></span></div><div class="kpi-val" data-countup>{{ metrics.total_released_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Spent</span><span class="kpi-icon amber"><svg><use href="#ico-briefcase"/></svg></span></div><div class="kpi-val" data-countup>{{ metrics.total_expenditure_paise | paise }}</div></div>
+  <div class="kpi-card"><div class="kpi-head"><span class="kpi-label">Available Balance</span><span class="kpi-icon {% if metrics.available_balance_paise < 0 %}red{% else %}green{% endif %}"><svg><use href="#ico-check"/></svg></span></div><div class="kpi-val {% if metrics.available_balance_paise < 0 %}text-danger{% endif %}" data-countup>{{ metrics.available_balance_paise | paise }}</div></div>
 </div>
 
 <div class="card">
-  <div class="card-header"><h2 class="card-title">Project Budget Utilisation vs Physical Progress</h2></div>
+  <div class="card-header"><h2 class="card-title">Project Budget vs Progress</h2></div>
   <div class="table-wrap">
     <table class="data-table">
       <thead>
         <tr>
           <th>Project</th>
-          <th>Dept / Scheme</th>
-          <th>Sanctioned</th>
-          <th>Released</th>
-          <th>Expenditure</th>
-          <th>Balance</th>
+          <th class="col-hide-sm">Sanctioned / Released</th>
+          <th>Spent / Balance</th>
           <th>Util %</th>
-          <th>Progress %</th>
-          <th>Spend–Progress Gap</th>
+          <th class="col-hide-md">Progress %</th>
+          <th>Gap</th>
         </tr>
       </thead>
       <tbody>
         {% for pb in metrics.project_budgets %}
         <tr>
-          <td class="mono"><strong>{{ pb.project_code }}</strong><div class="text-muted" style="font-family:var(--font-sans);font-size:12px;">{{ pb.name[:42] }}</div></td>
-          <td>{{ pb.department_code }} / {{ pb.scheme_name[:22] }}</td>
-          <td class="mono">{{ pb.sanctioned_paise | paise }}</td>
-          <td class="mono">{{ pb.released_paise | paise }}</td>
-          <td class="mono"><strong>{{ pb.expenditure_paise | paise }}</strong></td>
-          <td class="mono {% if pb.available_paise < 0 %}text-danger{% endif %}">{{ pb.available_paise | paise }}</td>
-          <td style="min-width:105px;">
+          <td>
+            <strong class="mono">{{ pb.project_code }}</strong>
+            <div class="cell-sub">{{ pb.name[:38] }}</div>
+          </td>
+          <td class="col-hide-sm">
+            <span class="mono">{{ pb.sanctioned_paise | paise }}</span>
+            <div class="cell-sub mono">Rel: {{ pb.released_paise | paise }}</div>
+          </td>
+          <td>
+            <strong class="mono">{{ pb.expenditure_paise | paise }}</strong>
+            <div class="cell-sub mono {% if pb.available_paise < 0 %}text-danger{% endif %}">Bal: {{ pb.available_paise | paise }}</div>
+          </td>
+          <td style="min-width:86px;">
             <div class="mono" style="font-size:12px;">{{ pb.util_pct }}%</div>
             <div class="progress-track"><div class="progress-fill {% if pb.util_pct > 100 %}danger{% endif %}" style="width:{{ [pb.util_pct, 100] | min }}%"></div></div>
           </td>
-          <td style="min-width:105px;">
+          <td class="col-hide-md" style="min-width:86px;">
             <div class="mono" style="font-size:12px;">{{ pb.progress_percent }}%</div>
             <div class="progress-track"><div class="progress-fill success" style="width:{{ pb.progress_percent }}%"></div></div>
           </td>

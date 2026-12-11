@@ -1,79 +1,90 @@
 {% extends "layouts/base_workspace.html" %}
-{% block title %}Executive Dashboard — FIRST RUPEE{% endblock %}
-{% block breadcrumb %}Executive Dashboard{% endblock %}
+{% block title %}Financial Intelligence Dashboard — FIRST RUPEE{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
 {% block content %}
 <div class="page-header">
   <div>
     <h1 class="page-title">Financial Intelligence Dashboard</h1>
-    <p class="page-desc">Real-time SQLite ledger monitoring, duplicate screening, and ML risk prioritization (Synthetic Demo Data).</p>
+    <p class="page-desc">Live summary of public budgets, transactions, and AI risk alerts.</p>
   </div>
   <div class="page-actions">
-    <a href="/import" class="btn btn-primary">Import Financial Data</a>
+    <a href="/import" class="btn btn-primary"><svg><use href="#ico-upload"/></svg> Import Data</a>
     <form action="/risk/rescan" method="post" style="margin:0;">
       <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-      <button type="submit" class="btn">Run Full Risk Rescan</button>
+      <button type="submit" class="btn"><svg><use href="#ico-refresh"/></svg> Rescan Ledger</button>
     </form>
-    <a href="/reports/export/audit-xlsx" class="btn">Export Audit XLSX</a>
+    <a href="/reports" class="btn"><svg><use href="#ico-download"/></svg> Reports</a>
   </div>
 </div>
 
 <div class="kpi-grid">
   <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Total Sanctioned Funds</span></div>
-    <div class="kpi-val">{{ metrics.total_sanctioned_paise | paise }}</div>
-    <div class="kpi-sub">Unreleased: {{ metrics.unreleased_sanctioned_paise | paise }}</div>
+    <div class="kpi-head">
+      <span class="kpi-label">Sanctioned Budget</span>
+      <span class="kpi-icon blue"><svg><use href="#ico-rupee"/></svg></span>
+    </div>
+    <div class="kpi-val" data-countup>{{ metrics.total_sanctioned_paise | paise }}</div>
+    <div class="kpi-sub">Released: <span class="mono">{{ metrics.total_released_paise | paise }}</span></div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Total Released Funds</span></div>
-    <div class="kpi-val">{{ metrics.total_released_paise | paise }}</div>
-    <div class="kpi-sub">Available: {{ metrics.available_balance_paise | paise }}</div>
+    <div class="kpi-head">
+      <span class="kpi-label">Total Spent</span>
+      <span class="kpi-icon green"><svg><use href="#ico-trending"/></svg></span>
+    </div>
+    <div class="kpi-val" data-countup>{{ metrics.total_expenditure_paise | paise }}</div>
+    <div class="kpi-sub">Balance: <span class="mono">{{ metrics.available_balance_paise | paise }}</span></div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Total Expenditure</span></div>
-    <div class="kpi-val">{{ metrics.total_expenditure_paise | paise }}</div>
-    <div class="kpi-sub">{{ metrics.total_transactions }} transactions</div>
+    <div class="kpi-head">
+      <span class="kpi-label">Flagged Exposure</span>
+      <span class="kpi-icon red"><svg><use href="#ico-alert"/></svg></span>
+    </div>
+    <div class="kpi-val text-danger" data-countup>{{ metrics.potential_exposure_paise | paise }}</div>
+    <div class="kpi-sub">Estimated flagged value (not loss)</div>
   </div>
   <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Flagged Transactions</span></div>
-    <div class="kpi-val text-warning">{{ metrics.flagged_transactions }}</div>
-    <div class="kpi-sub">High/Critical Alerts: <strong class="text-danger">{{ metrics.high_critical_alerts }}</strong></div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Estimated Flagged Exposure</span></div>
-    <div class="kpi-val text-danger">{{ metrics.potential_exposure_paise | paise }}</div>
-    <div class="kpi-sub">Estimated flagged value — NOT confirmed loss</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-head"><span class="kpi-label">Active / Resolved Cases</span></div>
-    <div class="kpi-val">{{ metrics.active_investigations }} / {{ metrics.resolved_investigations }}</div>
-    <div class="kpi-sub"><a href="/investigations">Open Investigation Queue</a></div>
+    <div class="kpi-head">
+      <span class="kpi-label">Transactions</span>
+      <span class="kpi-icon amber"><svg><use href="#ico-shield"/></svg></span>
+    </div>
+    <div class="kpi-val"><span data-countup>{{ metrics.total_transactions }}</span></div>
+    <div class="kpi-sub"><strong class="text-warning">{{ metrics.flagged_transactions }}</strong> flagged • <strong class="text-danger">{{ metrics.high_critical_alerts }}</strong> high/critical</div>
   </div>
 </div>
 
 <div class="grid-charts">
   <div class="card">
     <div class="card-header">
-      <h2 class="card-title">Monthly Expenditure Trend (SVG)</h2>
+      <h2 class="card-title card-title-row"><svg><use href="#ico-trending"/></svg> Monthly Spending Trend</h2>
       <span class="badge badge-info">{{ metrics.monthly_trends | length }} months</span>
     </div>
-    <div class="card-body">
+    <div class="card-body svg-chart-box">
       {% set max_m = namespace(val=1) %}
       {% for m in metrics.monthly_trends %}
         {% if m.paid_paise > max_m.val %}{% set max_m.val = m.paid_paise %}{% endif %}
       {% endfor %}
-      <svg viewBox="0 0 640 220" width="100%" height="210" role="img" aria-label="Monthly Expenditure Trend">
-        <line x1="36" y1="180" x2="624" y2="180" stroke="#CBD5E1" stroke-width="1"/>
+      <svg viewBox="0 0 640 220" width="100%" height="215" role="img" aria-label="Monthly Expenditure Trend">
+        <!-- Horizontal Gridlines & Y-Axis -->
+        <line x1="48" y1="30" x2="624" y2="30" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+        <line x1="48" y1="100" x2="624" y2="100" stroke="#E2E8F0" stroke-dasharray="3 3"/>
+        <line x1="48" y1="170" x2="624" y2="170" stroke="#CBD5E1" stroke-width="1.2"/>
+        <text x="42" y="34" font-size="9.5" text-anchor="end" fill="#94A3B8">{{ (max_m.val / 10000000) | round(1) }}Cr</text>
+        <text x="42" y="104" font-size="9.5" text-anchor="end" fill="#94A3B8">{{ (max_m.val / 20000000) | round(1) }}Cr</text>
+        <text x="42" y="174" font-size="9.5" text-anchor="end" fill="#94A3B8">0</text>
         {% set count_m = metrics.monthly_trends | length %}
         {% if count_m > 0 %}
-          {% set step = (570 / count_m) %}
-          {% set bar_w = [step * 0.55, 38] | min %}
+          {% set step = (566 / count_m) %}
+          {% set bar_w = [step * 0.56, 34] | min %}
           {% for m in metrics.monthly_trends %}
-            {% set bh = ((m.paid_paise / max_m.val) * 148) | round(1) %}
-            {% set x = 44 + loop.index0 * step %}
-            {% set y = 180 - bh %}
-            <rect x="{{ x }}" y="{{ y }}" width="{{ bar_w }}" height="{{ bh }}" rx="3" fill="#2563EB"/>
-            <text x="{{ x + bar_w / 2 }}" y="196" font-size="9.5" text-anchor="middle" fill="#64748B">{{ m.month[2:] }}</text>
-            <text x="{{ x + bar_w / 2 }}" y="{{ y - 4 }}" font-size="9" text-anchor="middle" fill="#0F172A">{{ (m.paid_paise / 10000000) | round(1) }}Cr</text>
+            {% set bh = ((m.paid_paise / max_m.val) * 136) | round(1) %}
+            {% set x = 56 + loop.index0 * step %}
+            {% set y = 170 - bh %}
+            <g class="svg-bar">
+              <title>{{ m.month }}: {{ m.paid_paise | paise }} ({{ m.count }} TXs)</title>
+              <rect x="{{ x }}" y="{{ y }}" width="{{ bar_w }}" height="{{ bh }}" rx="4" fill="#2563EB"/>
+              <text x="{{ x + bar_w / 2 }}" y="187" font-size="9.5" text-anchor="middle" fill="#64748B">{{ m.month[2:] }}</text>
+              <text x="{{ x + bar_w / 2 }}" y="{{ y - 6 }}" font-size="9" font-weight="600" text-anchor="middle" fill="#0F172A">{{ (m.paid_paise / 10000000) | round(1) }}</text>
+            </g>
           {% endfor %}
         {% endif %}
       </svg>
@@ -81,14 +92,14 @@
   </div>
 
   <div class="card">
-    <div class="card-header"><h2 class="card-title">Risk Severity &amp; Case Status (SVG)</h2></div>
+    <div class="card-header"><h2 class="card-title card-title-row"><svg><use href="#ico-alert"/></svg> Risk Breakdown</h2></div>
     <div class="card-body">
       {% set total_a = (metrics.severity_counts.Critical + metrics.severity_counts.High + metrics.severity_counts.Medium + metrics.severity_counts.Low) or 1 %}
       {% set crit_pct = (metrics.severity_counts.Critical / total_a) * 100 %}
       {% set high_pct = (metrics.severity_counts.High / total_a) * 100 %}
       {% set med_pct = (metrics.severity_counts.Medium / total_a) * 100 %}
-      <div style="display:flex;align-items:center;gap:18px;margin-bottom:16px;">
-        <svg viewBox="0 0 120 120" width="110" height="110" role="img" aria-label="Risk Severity Distribution">
+      <div style="display:flex;align-items:center;gap:18px;margin-bottom:14px;">
+        <svg viewBox="0 0 120 120" width="102" height="102" role="img" aria-label="Risk Severity Distribution">
           <circle cx="60" cy="60" r="44" fill="none" stroke="#E2E8F0" stroke-width="14"/>
           <circle cx="60" cy="60" r="44" fill="none" stroke="#DC2626" stroke-width="14"
                   stroke-dasharray="{{ (crit_pct * 2.76) | round(1) }} 276.4" transform="rotate(-90 60 60)"/>
@@ -98,22 +109,18 @@
           <circle cx="60" cy="60" r="44" fill="none" stroke="#D97706" stroke-width="14"
                   stroke-dasharray="{{ (med_pct * 2.76) | round(1) }} 276.4"
                   stroke-dashoffset="-{{ ((crit_pct + high_pct) * 2.76) | round(1) }}" transform="rotate(-90 60 60)"/>
-          <text x="60" y="64" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">{{ total_a }}</text>
+          <text x="60" y="65" text-anchor="middle" font-size="16" font-weight="700" fill="#0F172A">{{ total_a }}</text>
         </svg>
         <div style="flex:1;font-size:12.5px;">
-          <div style="display:flex;justify-content:space-between;"><span>Critical (80–100)</span><strong class="mono text-danger">{{ metrics.severity_counts.Critical }}</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>High (60–79)</span><strong class="mono text-danger">{{ metrics.severity_counts.High }}</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>Medium (30–59)</span><strong class="mono text-warning">{{ metrics.severity_counts.Medium }}</strong></div>
-          <div style="display:flex;justify-content:space-between;"><span>Low (0–29)</span><strong class="mono text-success">{{ metrics.severity_counts.Low }}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Critical</span><strong class="mono text-danger" data-countup>{{ metrics.severity_counts.Critical }}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>High</span><strong class="mono text-danger" data-countup>{{ metrics.severity_counts.High }}</strong></div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span>Medium</span><strong class="mono text-warning" data-countup>{{ metrics.severity_counts.Medium }}</strong></div>
+          <div style="display:flex;justify-content:space-between;"><span>Low</span><strong class="mono text-success" data-countup>{{ metrics.severity_counts.Low }}</strong></div>
         </div>
       </div>
-      <div style="border-top:1px solid var(--border);padding-top:10px;font-size:12.5px;">
-        <div style="font-weight:600;margin-bottom:6px;">Investigation Lifecycle Breakdown</div>
-        {% for st_name, st_cnt in metrics.investigation_counts.items() %}
-          <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
-            <span class="text-muted">{{ st_name }}</span><span class="mono">{{ st_cnt }}</span>
-          </div>
-        {% endfor %}
+      <div style="border-top:1px solid var(--border);padding-top:10px;display:flex;justify-content:space-between;font-size:12.5px;">
+        <span>Active Cases: <strong class="mono" data-countup>{{ metrics.active_investigations }}</strong></span>
+        <span>Resolved: <strong class="mono text-success" data-countup>{{ metrics.resolved_investigations }}</strong></span>
       </div>
     </div>
   </div>
@@ -121,36 +128,36 @@
 
 <div class="card">
   <div class="card-header">
-    <h2 class="card-title">Recent High-Priority Risk Alerts</h2>
-    <a href="/alerts" class="btn btn-sm">View All Alerts</a>
+    <h2 class="card-title card-title-row"><svg><use href="#ico-shield"/></svg> Top Priority Alerts</h2>
+    <a href="/alerts" class="btn btn-sm">View All</a>
   </div>
   <div class="table-wrap">
     <table class="data-table">
       <thead>
         <tr>
-          <th>Alert</th>
-          <th>Transaction / Target</th>
-          <th>Category</th>
-          <th>Project</th>
-          <th>Vendor</th>
-          <th>Score</th>
-          <th>Status</th>
-          <th>Actions</th>
+          <th>TX / Target</th>
+          <th>Issue</th>
+          <th>Risk</th>
+          <th class="col-hide-sm">Status</th>
+          <th>Action</th>
         </tr>
       </thead>
       <tbody>
         {% for a in recent_alerts %}
         <tr>
-          <td class="mono">#{{ a.id }}</td>
-          <td class="mono">{{ a.transaction_id or a.target_type }}</td>
-          <td><strong>{{ a.anomaly_category }}</strong><div class="text-muted" style="font-size:11.5px;">{{ a.detection_method }}</div></td>
-          <td class="mono">{{ a.project_code or '—' }}</td>
-          <td>{{ a.vendor_name or '—' }}</td>
+          <td>
+            <strong class="mono">{{ a.transaction_id or a.target_type }}</strong>
+            <div class="cell-sub">{{ a.project_code or '—' }}</div>
+          </td>
+          <td>
+            <strong>{{ a.anomaly_category }}</strong>
+            <div class="cell-sub">{{ a.vendor_name or '—' }}</div>
+          </td>
           <td><span class="badge badge-{{ a.risk_level | lower }}">{{ a.risk_level }} ({{ a.risk_score }})</span></td>
-          <td><span class="badge badge-info">{{ a.status }}</span></td>
+          <td class="col-hide-sm"><span class="badge badge-info">{{ a.status }}</span></td>
           <td style="white-space:nowrap;">
-            <button type="button" class="btn btn-sm" data-alert-drawer="{{ a.id }}">Quick Evidence</button>
-            <a href="/alerts/{{ a.id }}" class="btn btn-sm btn-primary">Investigate</a>
+            <button type="button" class="btn btn-sm col-hide-sm" data-alert-drawer="{{ a.id }}"><svg><use href="#ico-eye"/></svg> Evidence</button>
+            <a href="/alerts/{{ a.id }}" class="btn btn-sm btn-primary">Open</a>
           </td>
         </tr>
         {% endfor %}
